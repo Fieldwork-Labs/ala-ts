@@ -1,6 +1,6 @@
 {
   "name": "@fieldworklabs/ala-ts",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A TypeScript API client for the Atlas of Living Australia, with React hooks",
   "license": "MIT",
   "author": "Fieldwork Labs Pty Ltd",
