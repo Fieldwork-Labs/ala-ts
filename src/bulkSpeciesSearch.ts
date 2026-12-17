@@ -1,4 +1,4 @@
-import type { RequestOptions } from "./config.js"
+import type { RequestOptions } from "./http.js"
 import { alaKingdomFilter, type AlaKingdom } from "./kingdom.js"
 import {
   readSpeciesSearchResults,

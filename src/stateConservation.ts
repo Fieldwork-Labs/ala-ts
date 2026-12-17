@@ -1,5 +1,5 @@
 import { chunk } from "./chunk.js"
-import { assertOk, type RequestOptions } from "./config.js"
+import { assertOk, type RequestOptions } from "./http.js"
 import { matchesAlaKingdom, type AlaKingdom } from "./kingdom.js"
 
 export const STATE_CONSERVATION_URL = "https://api.ala.org.au/specieslist/v2/species"

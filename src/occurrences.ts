@@ -1,4 +1,4 @@
-import { assertOk, type RequestOptions } from "./config.js"
+import { assertOk, type RequestOptions } from "./http.js"
 import type { AlaKingdom } from "./kingdom.js"
 import { withAlaOccurrenceDefaults } from "./occurrenceDefaults.js"
 import type { Occurrence, OccurrencesQueryResponse } from "./occurrenceTypes.js"

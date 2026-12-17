@@ -2,7 +2,7 @@
  * Framework-free ALA API client: fetch functions, types and query keys.
  * Needs nothing beyond `fetch`.
  */
-export * from "./config.js"
+export * from "./http.js"
 export * from "./kingdom.js"
 export * from "./chunk.js"
 export * from "./occurrenceDefaults.js"

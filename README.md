@@ -35,15 +35,10 @@ The package is ESM only and needs `fetch` (Node 20 or later, or any browser).
 
 ```ts
 import {
-  configure,
   fetchSpecies,
   fetchSpeciesDetail,
   getALASpeciesByLocation,
 } from "@fieldworklabs/ala-ts"
-
-// Optional: send image requests through a proxy that you host.
-// Without it, image URLs point at images.ala.org.au directly.
-configure({ imageProxyUrl: "https://example.com/ala-image" })
 
 const controller = new AbortController()
 const results = await fetchSpecies("Eucalyptus marg", {
@@ -73,6 +68,8 @@ function SpeciesPicker({ term }: { term: string }) {
   // ...
 }
 ```
+
+Image URLs point at `images.ala.org.au` by default. To send them through an image proxy you host, pass `imageProxyUrl` to `getSpeciesImageUrl` or to the image hooks (`useALAImage`, `useALAImages`, `useALASpeciesImage`, `getALAImageQuery`). The URL becomes `${imageProxyUrl}?url=<ALA image URL>`. There is no setup call: every option is passed where it is used.
 
 Every fetch function takes an `AbortSignal`, and the hooks pass TanStack Query's own. Every query that can return more than one taxon takes a `kingdom` ("Plantae" or "Animalia"). `alaQueryKeys` holds the query key for each function, if you cache results yourself.
 

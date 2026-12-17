@@ -1,4 +1,4 @@
-import { assertOk, type RequestOptions } from "./config.js"
+import { assertOk, type RequestOptions } from "./http.js"
 
 export const SPECIES_DETAIL_URL = "https://api.ala.org.au/species/species"
 
