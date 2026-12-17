@@ -101,7 +101,7 @@ export const alaQueryKeys = {
   ) => ["alaStateConservationSpecies", state, guids, kingdom] as const,
 }
 
-/** Fieldbook's names for two of the keys, kept for existing callers. */
+/** Older names for three of the keys, kept for existing callers. */
 export const getALACommonNameMatchQueryKey = alaQueryKeys.commonNameMatch
 export const getALANameMatchingQueryKey = alaQueryKeys.nameMatching
 export const getBulkSpeciesSearchByNameQueryKey =
