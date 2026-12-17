@@ -109,7 +109,7 @@ Done in the move from Fieldbook:
 Still to build, in order:
 
 1. Release tooling: publint and are-the-types-wrong in CI, Changesets, and a release workflow with npm trusted publishing and provenance.
-2. First release, once trusted publishing is linked on npm.
+2. First release, once the repo is public and trusted publishing is linked on npm (see Releasing).
 3. Cleanups that change the API, while it's still 0.x:
    - escape user input in Solr queries
    - a typed `AlaApiError` in place of plain errors and silent nulls
@@ -128,6 +128,22 @@ pnpm test             # unit tests, no network
 pnpm build
 pnpm test:contract    # live ALA requests
 ```
+
+## Releasing
+
+Versions are managed with [Changesets](https://github.com/changesets/changesets). Add one to any PR that changes what users get:
+
+```sh
+pnpm changeset
+```
+
+On main, the Release workflow keeps a "Version packages" PR up to date with the pending changesets. Merging it bumps the version and changelog, and the next run publishes to npm with trusted publishing and provenance. No npm token is stored in the repo.
+
+Nothing is published while `package.json` has `"private": true`. Before the first release:
+
+1. Make the GitHub repo public, since npm can't attach provenance from a private repo.
+2. On npmjs.com, add a trusted publisher for `@fieldworklabs/ala-ts`: GitHub Actions, repo `Fieldwork-Labs/ala-ts`, workflow `release.yml`. If npm won't add one before the package exists, publish 0.1.0 once by hand from a clean checkout of main, then add it.
+3. Remove `"private": true` from `package.json`.
 
 ## Licence
 

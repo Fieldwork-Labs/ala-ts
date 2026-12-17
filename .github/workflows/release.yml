@@ -1,0 +1,84 @@
+name: Release
+
+# On main: gathers pending changesets into a "Version packages" PR. Once that
+# PR is merged and no changesets are left, publishes the new version to npm
+# with trusted publishing (OIDC, no npm token stored here) and provenance.
+#
+# Publishing is skipped while package.json has "private": true, and when the
+# version is already on npm.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
+      - run: npm install -g npm@^11.5.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm lint:package
+
+      - name: Open or update the "Version packages" PR
+        id: changesets
+        uses: changesets/action@v1
+        with:
+          version: pnpm version-packages
+          title: Version packages
+          commit: "chore: version packages"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Decide whether to publish
+        id: check
+        if: ${{ steps.changesets.outputs.hasChangesets == 'false' }}
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          private=$(node -p "Boolean(require('./package.json').private)")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$private" = "true" ]; then
+            echo "package.json is private, so nothing is published."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "$name@$version is already on npm."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish to npm
+        if: ${{ steps.check.outputs.publish == 'true' }}
+        # No NODE_AUTH_TOKEN: npm authenticates with the workflow's OIDC token.
+        run: npm publish --provenance --access public
+
+      - name: Tag the release
+        if: ${{ steps.check.outputs.publish == 'true' }}
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
