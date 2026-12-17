@@ -201,12 +201,12 @@ const facets = await getAlaOccurrenceFacets({
 
 for (const family of getFacetResults(facets, "family")) {
   // ALA may add a "Not supplied" entry for records with no family. This
-  // service can leave it out when `facetLimit` cuts the list short.
+  // service may leave it out, so don't rely on it being there.
   if (!isMissingFacetValue(family)) console.log(family.label, family.count)
 }
 ```
 
-Facet fields are ALA's names, such as `family`, `stateProvince`, `year`, `basisOfRecord` and `cl1048` (IBRA regions); `OccurrenceFacetField` lists the ones ALA documents, and any other indexed field works too. ALA returns 30 values per facet unless you set `facetLimit`, to at most 5,000. Page further with `facetOffset`, and stop when a page comes back short: `FacetField.count` is unreliable when a request names several facets, and the occurrence search leaves it out. `facetPrefix` keeps only values that start with some text, which suits an autocomplete over `species` or `scientificName`.
+Facet fields are ALA's names, such as `family`, `stateProvince`, `year`, `basisOfRecord` and `cl1048` (IBRA regions); `OccurrenceFacetField` lists the ones ALA documents, and any other indexed field works too. ALA returns 30 values per facet unless you set `facetLimit`, to at most 5,000. Page further with `facetOffset`. To tell when a facet has run out, count the values on a page that are not `isMissingFacetValue`, and stop when that is fewer than `facetLimit`. The raw page length is no guide on an occurrence search, which sends "Not supplied" on every page, even one past the last value, so a page can look full when it holds no more values, and with a limit of 1 it never looks short. Don't use `FacetField.count` either: it is unreliable when a request names several facets, and the occurrence search leaves it out. `facetPrefix` keeps only values that start with some text, which suits an autocomplete over `species` or `scientificName`.
 
 ## The live type check
 

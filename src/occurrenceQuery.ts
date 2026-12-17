@@ -198,10 +198,17 @@ export interface OccurrenceSortOptions {
  * records for each value of a field, e.g. records per family.
  *
  * ALA adds a "Not supplied" entry to a facet when some matching records have
- * no value for it; see `isMissingFacetValue`. On an occurrence search it
- * comes on top of `facetLimit`. On the facets service
- * (`getAlaOccurrenceFacets`) it can be left out when `facetLimit` cuts the
- * list short, so its absence doesn't mean every record has a value.
+ * no value for it; see `isMissingFacetValue`. An occurrence search sends it
+ * on top of `facetLimit`, and sends it on every page, even one far past the
+ * last value. The facets service (`getAlaOccurrenceFacets`) may leave it out
+ * even when some records have no value, so its absence doesn't mean every
+ * record has one.
+ *
+ * To page through a facet, count only the values that are not "Not
+ * supplied"; there are no more when fewer than `facetLimit` come back. A
+ * page's raw length is no guide on an occurrence search: "Not supplied" makes
+ * a page look full, and with a limit of 1 a page holding only that entry
+ * never looks short.
  */
 export interface OccurrenceFacetOptions {
   /** Fields to count. */
@@ -213,7 +220,10 @@ export interface OccurrenceFacetOptions {
    * by value. ALA picks per field when left out.
    */
   facetSort?: OccurrenceFacetSort | undefined
-  /** Values to skip, for paging through a facet with `facetLimit`. */
+  /**
+   * Values to skip, for paging through a facet with `facetLimit`. The
+   * "Not supplied" entry is not one of the values.
+   */
   facetOffset?: number | undefined
   /** Only values that start with this text. */
   facetPrefix?: string | undefined

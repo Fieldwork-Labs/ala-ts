@@ -5,6 +5,8 @@ import type { SpeciesOccurrencesPageOptions } from "./occurrences.js"
 import type { SpeciesByLocationOptions } from "./speciesByLocation.js"
 import type { AlaState } from "./speciesSearch.js"
 
+type SpeciesByLocationKeyExtra = "q" | "qualityProfile" | "filters" | "fq"
+
 /**
  * The settings of `extra` that are set, as a one-item list; empty when none
  * is. Appended to a key, it leaves the key as it was for callers who don't
@@ -30,16 +32,19 @@ type SpeciesOccurrencesKey = readonly [
   number | undefined,
 ]
 
-// Overloads keep the key type of calls that predate the options.
-function speciesOccurrencesKey(
-  guid: string | null | undefined,
-  maxResults: number | undefined,
-): SpeciesOccurrencesKey
+// The signature of calls that predate the options goes last: TypeScript reads
+// `Parameters` and `ReturnType` from the last overload, so code that derives
+// types from this factory sees the signature it always had. A call with
+// options can't match the one without, so it resolves to the first.
 function speciesOccurrencesKey(
   guid: string | null | undefined,
   maxResults: number | undefined,
   options: SpeciesOccurrencesKeyOptions,
 ): SpeciesOccurrencesKey | readonly [...SpeciesOccurrencesKey, object]
+function speciesOccurrencesKey(
+  guid: string | null | undefined,
+  maxResults: number | undefined,
+): SpeciesOccurrencesKey
 function speciesOccurrencesKey(
   guid: string | null | undefined,
   maxResults: number | undefined,
@@ -58,15 +63,21 @@ function speciesOccurrencesKey(
   ] as const
 }
 
-/** What decides a species by location query, apart from the signal. */
+/** What decides which area and species a species by location query covers. */
 export type SpeciesByLocationKeyOptions = Omit<
   SpeciesByLocationOptions,
-  "signal" | "radius" | "conservationListed" | "maxResults"
+  "signal" | "radius" | "conservationListed" | "maxResults" | SpeciesByLocationKeyExtra
 > & {
   radius: number
   conservationListed: boolean
   maxResults: number
 }
+
+/** The settings that narrow or change what a species by location query counts. */
+export type SpeciesByLocationKeyExtraOptions = Pick<
+  SpeciesByLocationOptions,
+  SpeciesByLocationKeyExtra
+>
 
 type SpeciesByLocationKey = readonly [
   "alaSpecies",
@@ -80,16 +91,19 @@ type SpeciesByLocationKey = readonly [
   number,
 ]
 
+// As for the species occurrences key, the signature without the extra
+// settings goes last.
 function speciesByLocationKey(
-  options: Omit<
-    SpeciesByLocationKeyOptions,
-    "q" | "qualityProfile" | "filters" | "fq"
-  > & { q?: never; qualityProfile?: never; filters?: never; fq?: never },
+  options: SpeciesByLocationKeyOptions,
+  extra: SpeciesByLocationKeyExtraOptions,
+): SpeciesByLocationKey | readonly [...SpeciesByLocationKey, object]
+function speciesByLocationKey(
+  options: SpeciesByLocationKeyOptions,
 ): SpeciesByLocationKey
 function speciesByLocationKey(
   options: SpeciesByLocationKeyOptions,
-): SpeciesByLocationKey | readonly [...SpeciesByLocationKey, object]
-function speciesByLocationKey(options: SpeciesByLocationKeyOptions) {
+  extra: SpeciesByLocationKeyExtraOptions = {},
+) {
   return [
     "alaSpecies",
     "byLocation",
@@ -100,12 +114,7 @@ function speciesByLocationKey(options: SpeciesByLocationKeyOptions) {
     options.kingdom,
     options.conservationListed,
     options.maxResults,
-    ...extraKeyPart({
-      q: options.q,
-      qualityProfile: options.qualityProfile,
-      filters: options.filters,
-      fq: options.fq,
-    }),
+    ...extraKeyPart(extra),
   ] as const
 }
 

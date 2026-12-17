@@ -41,11 +41,11 @@ export interface OccurrenceFacetsOptions
  * records further with `kingdom`, `q`, `filters` and `fq`.
  *
  * Returns one entry per facet, in the order ALA returns them, each with its
- * values. Page through a facet with `facetLimit` and `facetOffset`; stop when
- * a page comes back short, not by `FacetField.count`, which is unreliable
- * with several facets. ALA's "Not supplied" entry can be cut off by
- * `facetLimit` here. Returns an empty list, without a request, when `facets`
- * is empty.
+ * values. Page through a facet with `facetLimit` and `facetOffset`, and stop
+ * when fewer than `facetLimit` values that pass `!isMissingFacetValue` come
+ * back. Don't use `FacetField.count` for that: it is unreliable with several
+ * facets. ALA's "Not supplied" entry may be left out here. Returns an empty
+ * list, without a request, when `facets` is empty.
  */
 export const getAlaOccurrenceFacets = async ({
   facets,

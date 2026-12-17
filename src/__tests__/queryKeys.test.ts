@@ -27,15 +27,17 @@ describe("alaQueryKeys occurrence keys", () => {
   })
 
   it("leaves the species by location key as it was when no new options are set", () => {
-    const key = alaQueryKeys.speciesByLocation({
+    const base = {
       wkt: "POINT(1 2)",
       radius: 50,
-      kingdom: "Plantae",
+      kingdom: "Plantae" as const,
       conservationListed: false,
       maxResults: 5000,
-      filters: undefined,
-    })
-    expect(key).toHaveLength(9)
+    }
+    expect(alaQueryKeys.speciesByLocation(base)).toHaveLength(9)
+    expect(
+      alaQueryKeys.speciesByLocation(base, { filters: undefined, q: undefined }),
+    ).toHaveLength(9)
   })
 
   it("tells species by location apart by filters and profile", () => {
@@ -47,14 +49,10 @@ describe("alaQueryKeys occurrence keys", () => {
       maxResults: 5000,
     }
     const plain = alaQueryKeys.speciesByLocation(base)
-    const filtered = alaQueryKeys.speciesByLocation({
-      ...base,
+    const filtered = alaQueryKeys.speciesByLocation(base, {
       filters: { year: { from: 2000 } },
     })
-    const profiled = alaQueryKeys.speciesByLocation({
-      ...base,
-      qualityProfile: "ALA",
-    })
+    const profiled = alaQueryKeys.speciesByLocation(base, { qualityProfile: "ALA" })
     expect(new Set([plain, filtered, profiled].map((k) => JSON.stringify(k))).size).toBe(3)
   })
 
@@ -122,10 +120,37 @@ describe("alaQueryKeys occurrence keys", () => {
       kingdom: "Plantae",
       conservationListed: false,
       maxResults: 5000,
-      qualityProfile: "ALA",
     } satisfies SpeciesByLocationOptions
-    expect(alaQueryKeys.speciesByLocation(byLocationOptions).at(-1)).toEqual({
-      qualityProfile: "ALA",
-    })
+    expect(
+      alaQueryKeys.speciesByLocation(byLocationOptions, { qualityProfile: "ALA" }).at(-1),
+    ).toEqual({ qualityProfile: "ALA" })
+  })
+
+  it("keeps the signatures that code derives its types from", () => {
+    // Compile-time checks. `Parameters` and `ReturnType` read the last
+    // overload, which has to be the signature from before the options.
+    const occurrencesArgs: Parameters<typeof alaQueryKeys.speciesOccurrences> = [
+      "guid",
+      100,
+    ]
+    const occurrencesKey: ReturnType<typeof alaQueryKeys.speciesOccurrences> =
+      alaQueryKeys.speciesOccurrences(...occurrencesArgs)
+
+    const byLocationArgs: Parameters<typeof alaQueryKeys.speciesByLocation> = [
+      {
+        wkt: "POINT(1 2)",
+        radius: 50,
+        kingdom: "Plantae",
+        conservationListed: false,
+        maxResults: 5000,
+      },
+    ]
+    const byLocationKey: ReturnType<typeof alaQueryKeys.speciesByLocation> =
+      alaQueryKeys.speciesByLocation(...byLocationArgs)
+
+    // The key types are tuples of fixed length, not a union of lengths.
+    const occurrencesLength: 4 = occurrencesKey.length
+    const byLocationLength: 9 = byLocationKey.length
+    expect([occurrencesLength, byLocationLength]).toEqual([4, 9])
   })
 })

@@ -26,19 +26,10 @@ export const useALASpeciesByLocation = ({
   fq,
 }: UseALASpeciesByLocationOptions) =>
   useQuery({
-    queryKey: alaQueryKeys.speciesByLocation({
-      wkt,
-      lat,
-      lng,
-      radius,
-      kingdom,
-      conservationListed,
-      maxResults,
-      q,
-      qualityProfile,
-      filters,
-      fq,
-    }),
+    queryKey: alaQueryKeys.speciesByLocation(
+      { wkt, lat, lng, radius, kingdom, conservationListed, maxResults },
+      { q, qualityProfile, filters, fq },
+    ),
     queryFn: ({ signal }) =>
       getALASpeciesByLocation({
         wkt,
