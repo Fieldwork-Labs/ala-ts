@@ -14,12 +14,12 @@ export interface Occurrence {
   dataHubUid?: string[]
   dataHub?: string[]
   institutionUid?: string
-  raw_institutionCode: string
+  raw_institutionCode?: string
   institutionName?: string
   raw_collectionCode?: string
   collectionUid?: string
   collectionName?: string
-  raw_catalogNumber: string
+  raw_catalogNumber?: string
   taxonConceptID: string
   /** Start of the event, in milliseconds since 1970. */
   eventDate?: number
