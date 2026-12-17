@@ -69,7 +69,19 @@ function SpeciesPicker({ term }: { term: string }) {
 }
 ```
 
-Image URLs point at `images.ala.org.au` by default. To send them through an image proxy you host, pass `imageProxyUrl` to `getSpeciesImageUrl` or to the image hooks (`useALAImage`, `useALAImages`, `useALASpeciesImage`, `getALAImageQuery`). The URL becomes `${imageProxyUrl}?url=<ALA image URL>`. There is no setup call: every option is passed where it is used.
+Image URLs point at `images.ala.org.au` unless you pass an image proxy that you host. There is no setup call; the proxy is an optional argument where you build the URL:
+
+```ts
+import { getSpeciesImageUrl } from "@fieldworklabs/ala-ts"
+
+getSpeciesImageUrl({ id: "abc123", format: "thumbnail" })
+// https://images.ala.org.au/image/abc123/thumbnail
+
+getSpeciesImageUrl({ id: "abc123", imageProxyUrl: "https://example.com/ala-image" })
+// https://example.com/ala-image?url=https%3A%2F%2Fimages.ala.org.au%2Fimage%2Fabc123
+```
+
+The image hooks take the same optional `imageProxyUrl`.
 
 Every fetch function takes an `AbortSignal`, and the hooks pass TanStack Query's own. Every query that can return more than one taxon takes a `kingdom` ("Plantae" or "Animalia"). `alaQueryKeys` holds the query key for each function, if you cache results yourself.
 
