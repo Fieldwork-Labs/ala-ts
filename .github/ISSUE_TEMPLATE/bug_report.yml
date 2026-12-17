@@ -1,0 +1,31 @@
+name: Bug report
+description: Something in ala-ts doesn't work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for the report. For a security problem, please use SECURITY.md instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The call you made, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: A short code sample. The ALA request URL helps if you have it.
+      render: ts
+  - type: input
+    id: version
+    attributes:
+      label: ala-ts version
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Runtime
+      description: Node version or browser, and bundler if any.
