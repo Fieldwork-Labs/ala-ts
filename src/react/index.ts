@@ -1,8 +1,17 @@
 /**
- * React hooks built on TanStack Query, over the functions in the core entry point.
- * React and @tanstack/react-query are optional peer dependencies, needed only
- * when importing from "ala-ts/react".
- *
- * Nothing is exported yet.
+ * React hooks built on TanStack Query, over the core fetch functions.
+ * Needs `react` and `@tanstack/react-query`, and a `QueryClientProvider`
+ * above the components that use them.
  */
-export {}
+export * from "./shared.js"
+export * from "./useALASpeciesSearch.js"
+export * from "./useALABulkSpeciesSearch.js"
+export * from "./useALABulkSpeciesSearchByName.js"
+export * from "./useALABulkSpeciesLookup.js"
+export * from "./useALACommonNameMatch.js"
+export * from "./useALANameMatching.js"
+export * from "./useALASpeciesDetail.js"
+export * from "./useALAImage.js"
+export * from "./useALASpeciesOccurrences.js"
+export * from "./useALASpeciesByLocation.js"
+export * from "./useALAStateConservationSpecies.js"

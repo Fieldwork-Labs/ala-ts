@@ -1,0 +1,169 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { act, renderHook, waitFor } from "@testing-library/react"
+import type { ReactNode } from "react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { useALAImage } from "../useALAImage.js"
+import { useALASpeciesOccurrences } from "../useALASpeciesOccurrences.js"
+import { useALASpeciesSearch } from "../useALASpeciesSearch.js"
+
+const searchBody = {
+  searchResults: {
+    totalRecords: 1,
+    facetResults: [],
+    results: [{ guid: "g1", scientificName: "Eucalyptus marginata" }],
+  },
+}
+
+const wrapperFor = (client: QueryClient) =>
+  function Wrapper({ children }: { children: ReactNode }) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  }
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe("useALASpeciesSearch", () => {
+  it("fetches through the QueryClient it is rendered under and invalidates there", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json(searchBody))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+    const { result } = renderHook(() => useALASpeciesSearch("Eucalyptus"), {
+      wrapper: wrapperFor(client),
+    })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data?.[0]?.guid).toBe("g1")
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [, init] = fetchMock.mock.calls[0]!
+    expect(init?.signal).toBeInstanceOf(AbortSignal)
+
+    await act(() => result.current.invalidate())
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+  })
+
+  it("searches again when the state of a conservation-only search changes", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json(searchBody))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+    const { result, rerender } = renderHook(
+      ({ state }: { state: "WA" | "VIC" }) =>
+        useALASpeciesSearch("Grevillea", { conservationSpeciesOnly: true, state }),
+      { wrapper: wrapperFor(client), initialProps: { state: "WA" } },
+    )
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+
+    rerender({ state: "VIC" })
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    const url = new URL(String(fetchMock.mock.calls[1]![0]))
+    expect(url.searchParams.get("fq")).toContain("conservationStatusVIC_s")
+    expect(result.current.isPlaceholderData).toBe(false)
+  })
+
+  it("does not fetch for an empty search term", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+    const client = new QueryClient()
+    const { result } = renderHook(() => useALASpeciesSearch("  "), {
+      wrapper: wrapperFor(client),
+    })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toEqual([])
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe("useALAImage", () => {
+  it("points at ALA directly when no proxy is given", () => {
+    const { result } = renderHook(() => useALAImage("abc", "thumbnail"))
+    expect(result.current.data).toBe(
+      "https://images.ala.org.au/image/abc/thumbnail",
+    )
+  })
+
+  it("goes through the image proxy when one is given", () => {
+    const { result } = renderHook(() =>
+      useALAImage("abc", undefined, {
+        imageProxyUrl: "https://proxy.example/ala-image",
+      }),
+    )
+    expect(result.current.data).toBe(
+      `https://proxy.example/ala-image?url=${encodeURIComponent("https://images.ala.org.au/image/abc")}`,
+    )
+  })
+
+  it("returns null without an image id", () => {
+    const { result } = renderHook(() => useALAImage(null))
+    expect(result.current.data).toBeNull()
+  })
+})
+
+describe("useALASpeciesOccurrences", () => {
+  const pagesOf = (totalRecords: number) => async (input: string | URL | Request) => {
+    const url = new URL(String(input))
+    const start = Number(url.searchParams.get("start"))
+    const pageSize = Number(url.searchParams.get("pageSize"))
+    return Response.json({
+      startIndex: start,
+      pageSize,
+      totalRecords,
+      occurrences: Array.from({ length: pageSize }, (_, i) => ({
+        uuid: String(start + i),
+        decimalLatitude: -31.9,
+        decimalLongitude: 115.8,
+      })),
+    })
+  }
+
+  it("stops at 5000 records without maxResults when more match", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(pagesOf(6000))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { result } = renderHook(() => useALASpeciesOccurrences("g1"), {
+      wrapper: wrapperFor(client),
+    })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    for (let i = 0; i < 60 && result.current.hasNextPage; i++)
+      await act(() => result.current.fetchNextPage())
+    expect(result.current.occurrences).toHaveLength(5000)
+    expect(result.current.hasNextPage).toBe(false)
+    const sizes = fetchMock.mock.calls.map(([input]) =>
+      new URL(String(input)).searchParams.get("pageSize"),
+    )
+    expect(sizes).toHaveLength(50)
+    expect(sizes.every((size) => size === "100")).toBe(true)
+  })
+
+  it("loads no more than maxResults records", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = new URL(String(input))
+      const start = Number(url.searchParams.get("start"))
+      const pageSize = Number(url.searchParams.get("pageSize"))
+      return Response.json({
+        startIndex: start,
+        pageSize,
+        totalRecords: 1000,
+        occurrences: Array.from({ length: pageSize }, (_, i) => ({
+          uuid: String(start + i),
+          decimalLatitude: -31.9,
+          decimalLongitude: 115.8,
+        })),
+      })
+    })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { result } = renderHook(() => useALASpeciesOccurrences("g1", 125), {
+      wrapper: wrapperFor(client),
+    })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    await act(() => result.current.fetchAll())
+    await waitFor(() => expect(result.current.occurrences).toHaveLength(125))
+    expect(result.current.hasNextPage).toBe(false)
+    const sizes = fetchMock.mock.calls.map(([input]) =>
+      new URL(String(input)).searchParams.get("pageSize"),
+    )
+    expect(sizes).toEqual(["100", "25"])
+  })
+})
