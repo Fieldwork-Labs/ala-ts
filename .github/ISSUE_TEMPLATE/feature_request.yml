@@ -1,0 +1,17 @@
+name: Feature request
+description: A new ALA endpoint, option or hook
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need
+      description: What you're trying to do, and which ALA service it uses.
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: Suggested API
+      description: How you'd like to call it, if you have an idea.
+      render: ts

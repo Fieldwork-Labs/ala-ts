@@ -5,6 +5,10 @@
   "description": "A TypeScript API client for the Atlas of Living Australia, with React hooks",
   "license": "MIT",
   "author": "Fieldwork Labs Pty Ltd",
+  "homepage": "https://github.com/Fieldwork-Labs/ala-ts#readme",
+  "bugs": {
+    "url": "https://github.com/Fieldwork-Labs/ala-ts/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Fieldwork-Labs/ala-ts.git"
