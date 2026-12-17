@@ -136,6 +136,58 @@ const formatIssues = (issues: Issue[], seen: Map<string, number>) => {
   return { lines, problemCount }
 }
 
+/**
+ * Fixed taxa, so that the requests that need GUIDs or names never depend on
+ * what a search happens to return.
+ */
+const FIXTURES = {
+  /** Eucalyptus marginata (jarrah) and two more plants. */
+  plantGuids: [
+    "https://id.biodiversity.org.au/taxon/apni/51302290",
+    "https://id.biodiversity.org.au/node/apni/2888838",
+    "https://id.biodiversity.org.au/node/apni/2907338",
+  ],
+  /** Two Dasyurus species. */
+  faunaGuids: [
+    "https://biodiversity.org.au/afd/taxa/1e9f1b49-78b5-409d-91f2-21615ce88e9d",
+    "https://biodiversity.org.au/afd/taxa/c6030d1b-3542-448e-8f8f-c78e1089c557",
+  ],
+  /** Plants on WA's conservation list (dr2201). */
+  waListedGuids: [
+    "https://id.biodiversity.org.au/node/apni/2914280",
+    "https://id.biodiversity.org.au/node/apni/2909383",
+    "https://id.biodiversity.org.au/node/apni/2891603",
+  ],
+  plantNames: [
+    "Eucalyptus marginata",
+    "Eucalyptus marginata subsp. marginata",
+    "Eucalyptus marginata subsp. thalassica",
+  ],
+} as const
+
+/** True when a response holds nothing to check the type against. */
+const isEmptySample = (value: unknown): boolean => {
+  if (value === null || value === undefined) return true
+  if (Array.isArray(value))
+    // A facet response is a list of facets, each with its own results.
+    return (
+      value.length === 0 ||
+      value.every(
+        (item) =>
+          typeof item === "object" &&
+          item !== null &&
+          Array.isArray((item as { fieldResult?: unknown }).fieldResult) &&
+          (item as { fieldResult: unknown[] }).fieldResult.length === 0,
+      )
+    )
+  if (typeof value !== "object") return false
+  const record = value as Record<string, unknown>
+  for (const key of ["occurrences", "searchDTOList"])
+    if (Array.isArray(record[key]))
+      return (record[key] as unknown[]).every((item) => item === null)
+  return Object.keys(record).length === 0
+}
+
 describe("ALA responses match the TypeScript types", () => {
   it("checks every ALA fetcher against live responses", async () => {
     const samples: Sample[] = []
@@ -149,11 +201,18 @@ describe("ALA responses match the TypeScript types", () => {
     ) => {
       try {
         const result = await run()
+        const value = useRaw ? lastRaw : result
+        // An empty answer would let the type check pass without checking
+        // anything, so it counts as a failed request.
+        if (isEmptySample(value)) {
+          failures.push(`${name}: returned no records to check (${lastUrl})`)
+          return result
+        }
         samples.push({
           name,
           target,
           endpoint: endpointOf(lastUrl),
-          value: useRaw ? lastRaw : result,
+          value,
         })
         return result
       } catch (error) {
@@ -162,45 +221,35 @@ describe("ALA responses match the TypeScript types", () => {
       }
     }
 
-    const plants = (await take("species search (plants)", "T_speciesSearch", () =>
+    await take("species search (plants)", "T_speciesSearch", () =>
       fetchSpecies("Eucalyptus marginata", { limit: 5, kingdom: "Plantae" }),
-    )) as Array<{ guid: string; scientificName: string }> | undefined
-    const fauna = (await take("species search (fauna)", "T_speciesSearch", () =>
+    )
+    await take("species search (fauna)", "T_speciesSearch", () =>
       fetchSpecies("Dasyurus", { limit: 5, kingdom: "Animalia" }),
-    )) as Array<{ guid: string; scientificName: string }> | undefined
-    const listed = (await take(
-      "species search (conservation listed)",
-      "T_speciesSearch",
-      () => fetchSpecies("Grevillea", { limit: 5, conservationSpeciesOnly: true }),
-    )) as Array<{ guid: string; scientificName: string }> | undefined
+    )
+    await take("species search (conservation listed)", "T_speciesSearch", () =>
+      fetchSpecies("Grevillea", { limit: 5, conservationSpeciesOnly: true }),
+    )
 
-    const plantGuids = (plants ?? []).slice(0, 3).map((r) => r.guid)
-    const faunaGuids = (fauna ?? []).slice(0, 2).map((r) => r.guid)
-    const listedGuids = (listed ?? []).slice(0, 3).map((r) => r.guid)
-    const someGuids = [...plantGuids, ...faunaGuids]
-    const plantGuid = plantGuids[0]
-    const faunaGuid = faunaGuids[0]
+    const [plantGuid] = FIXTURES.plantGuids
+    const [faunaGuid] = FIXTURES.faunaGuids
+    const someGuids = [...FIXTURES.plantGuids, ...FIXTURES.faunaGuids]
 
     await take("bulk search by GUID", "T_bulkSearchByGuid", () =>
       fetchSpeciesChunk(someGuids),
     )
     await take("bulk search by name", "T_bulkSearchByName", () =>
-      fetchSpeciesChunkByName(
-        (plants ?? []).slice(0, 3).map((r) => r.scientificName),
-        "Plantae",
-      ),
+      fetchSpeciesChunkByName([...FIXTURES.plantNames], "Plantae"),
     )
     await take("bulk lookup", "T_bulkLookup", () =>
       getSpeciesLookup([...someGuids, "not-a-real-guid"]),
     )
-    if (plantGuid)
-      await take("species detail (plant)", "T_speciesDetail", () =>
-        fetchSpeciesDetail(plantGuid),
-      )
-    if (faunaGuid)
-      await take("species detail (animal)", "T_speciesDetail", () =>
-        fetchSpeciesDetail(faunaGuid),
-      )
+    await take("species detail (plant)", "T_speciesDetail", () =>
+      fetchSpeciesDetail(plantGuid),
+    )
+    await take("species detail (animal)", "T_speciesDetail", () =>
+      fetchSpeciesDetail(faunaGuid),
+    )
     await take("name matching", "T_nameMatching", () =>
       fetchNameMatches("Eucalyptus marg", { limit: 5 }),
     )
@@ -210,14 +259,13 @@ describe("ALA responses match the TypeScript types", () => {
       () => fetchCommonNameMatch("Jarrah"),
       true,
     )
-    if (plantGuid)
-      await take("species images", "T_speciesImages", () =>
-        getSpeciesImages(plantGuid),
-      )
+    await take("species images", "T_speciesImages", () =>
+      getSpeciesImages(plantGuid),
+    )
     await take(
       "state conservation list",
       "T_stateConservation",
-      () => fetchALAStateConservationSpecies(listedGuids, "WA"),
+      () => fetchALAStateConservationSpecies([...FIXTURES.waListedGuids], "WA"),
     )
     await take(
       "species by area (raw facets)",
@@ -241,10 +289,9 @@ describe("ALA responses match the TypeScript types", () => {
         kingdom: "Plantae",
       }),
     )
-    if (plantGuid)
-      await take("occurrences for one taxon", "T_occurrences", () =>
-        fetchSpeciesOccurrencesPage(plantGuid, { pageSize: 5 }),
-      )
+    await take("occurrences for one taxon", "T_occurrences", () =>
+      fetchSpeciesOccurrencesPage(plantGuid, { pageSize: 5 }),
+    )
 
     // Compare each sample with its type.
     const targetsFile = join(here, "targets.ts")

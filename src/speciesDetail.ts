@@ -183,8 +183,11 @@ export const fetchSpeciesDetail = async (
   )
   assertOk(response)
 
+  // Read the body first so an abort or a broken connection throws; only a
+  // body that isn't JSON becomes null.
+  const body = await response.text()
   try {
-    return (await response.json()) as SpeciesDetail
+    return JSON.parse(body) as SpeciesDetail
   } catch {
     return null
   }

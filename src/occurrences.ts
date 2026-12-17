@@ -47,6 +47,16 @@ export type OccurrenceByLocation<Extra extends keyof Occurrence = never> =
       >
     >
 
+/**
+ * How many records to ask for in a page starting at `start`, so that no
+ * request goes past `maxResults`. 0 means the cap is already reached.
+ */
+export const getOccurrencePageSize = (
+  start: number,
+  maxResults: number = MAX_OCCURRENCE_RESULTS,
+  pageSize: number = OCCURRENCE_PAGE_SIZE,
+): number => Math.max(0, Math.min(pageSize, maxResults - start))
+
 export interface OccurrencesByLocationOptions<
   Extra extends keyof Occurrence = never,
 > extends RequestOptions {
@@ -54,8 +64,12 @@ export interface OccurrencesByLocationOptions<
   lng?: number | undefined
   /** Search radius in kilometres. Defaults to 50. */
   radius?: number | undefined
-  /** Upper bound on records across pages; at most 5000. */
+  /**
+   * Upper bound on records across pages; at most 5000. A page is shortened
+   * so that it never runs past this.
+   */
   maxResults?: number | undefined
+  /** Records per page. Defaults to 100. */
   pageSize?: number | undefined
   /** Only records of taxa with a state conservation listing. */
   conservationListed?: boolean | undefined
@@ -70,7 +84,8 @@ export interface OccurrencesByLocationOptions<
 /**
  * One page of occurrence records of species and subspecies within a radius
  * of a point, using ALA's "ALA" data profile and the standard filters.
- * Returns null when `lat` or `lng` is missing.
+ * Returns null when `lat` or `lng` is missing. Throws a RangeError when
+ * `pageParam` is already at or past `maxResults`.
  */
 export const getAlaOccurrencesByLocation = async <
   Extra extends keyof Occurrence = never,
@@ -92,13 +107,18 @@ export const getAlaOccurrencesByLocation = async <
     throw new Error("Max results exceeded")
 
   if (!lat || !lng) return null
+  const size = getOccurrencePageSize(pageParam, maxResults, pageSize)
+  if (size === 0)
+    throw new RangeError(
+      `pageParam ${pageParam} is at or past maxResults ${maxResults}`,
+    )
   const params = new URLSearchParams({
     fq: `kingdom:${kingdom}`,
     lat: lat.toString(),
     lon: lng.toString(),
     radius: radius.toString(),
     start: pageParam.toString(),
-    pageSize: pageSize.toString(),
+    pageSize: size.toString(),
     fl: [...OCCURRENCE_BY_LOCATION_FIELDS, ...(extraFields ?? [])].join(","),
   })
   params.append("fq", "country:Australia")

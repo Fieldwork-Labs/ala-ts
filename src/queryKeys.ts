@@ -1,24 +1,39 @@
 import type { AlaKingdom } from "./kingdom.js"
 import type { ImageFormat } from "./images.js"
+import type { AlaState } from "./speciesSearch.js"
 
 /**
  * Query keys for each fetch function, for use with TanStack Query or any
  * cache keyed by arrays. The React hooks use these.
  */
 export const alaQueryKeys = {
+  /**
+   * `state` only changes a conservation-only search, so it joins the key only
+   * then, and only when it isn't the default WA.
+   */
   speciesSearch: (
     searchTerm: string,
     conservationSpeciesOnly: boolean,
     limit: number | undefined,
     kingdom: AlaKingdom,
+    state: AlaState = "WA",
   ) =>
-    [
-      "speciesSearch",
-      searchTerm,
-      conservationSpeciesOnly,
-      limit,
-      kingdom,
-    ] as const,
+    conservationSpeciesOnly && state !== "WA"
+      ? ([
+          "speciesSearch",
+          searchTerm,
+          conservationSpeciesOnly,
+          limit,
+          kingdom,
+          state,
+        ] as const)
+      : ([
+          "speciesSearch",
+          searchTerm,
+          conservationSpeciesOnly,
+          limit,
+          kingdom,
+        ] as const),
   bulkSpeciesSearch: (guids: string[], kingdom: AlaKingdom | undefined) =>
     ["bulkSpeciesLookup", guids, kingdom] as const,
   bulkSpeciesSearchByName: (
