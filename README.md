@@ -30,7 +30,7 @@
 It's kept by [Fieldwork Labs](https://github.com/Fieldwork-Labs). This package is not an official ALA project and Fieldwork Labs is not affiliated with ALA.
 
 > [!NOTE]
-> **Not released yet.** The package is at 0.x and is not on npm yet, so the npm badge stays empty until the first release. The API can still change between minor versions.
+> **Early days.** The package is at 0.x, so the API can still change between minor versions.
 
 ## Why ala-ts
 
