@@ -140,4 +140,43 @@ describe("getALASpeciesByLocation", () => {
     ).resolves.toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
   })
+
+  it("counts under the CSDM profile unless another is chosen", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => ok(facetResponse))
+
+    await getALASpeciesByLocation({ wkt, kingdom: "Plantae" })
+    await getALASpeciesByLocation({ wkt, kingdom: "Plantae", qualityProfile: "ALA" })
+
+    const profiles = fetchMock.mock.calls.map(([url]) =>
+      new URL(String(url)).searchParams.get("qualityProfile"),
+    )
+    expect(profiles).toEqual(["CSDM", "ALA"])
+  })
+
+  it("narrows the records counted with q, filters and fq", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(ok(facetResponse))
+
+    await getALASpeciesByLocation({
+      wkt,
+      kingdom: "Plantae",
+      q: "Acacia",
+      filters: { year: { from: 2000 }, dataResourceUid: "dr359" },
+      fq: ['cl1048:"Jarrah Forest"'],
+    })
+
+    const url = new URL(String(fetchMock.mock.calls[0]![0]))
+    expect(url.searchParams.get("q")).toBe("Acacia")
+    expect(url.searchParams.getAll("fq")).toEqual(
+      expect.arrayContaining([
+        "kingdom:Plantae",
+        "year:[2000 TO *]",
+        'dataResourceUid:"dr359"',
+        'cl1048:"Jarrah Forest"',
+      ]),
+    )
+  })
 })

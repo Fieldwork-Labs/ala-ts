@@ -3,6 +3,18 @@ import type { ImageFormat } from "./images.js"
 import type { AlaState } from "./speciesSearch.js"
 
 /**
+ * The settings of `extra` that are set, as a one-item list; empty when none
+ * is. Appended to a key, it leaves the key as it was for callers who don't
+ * use these settings, so their cached results stay valid.
+ */
+const extraKeyPart = (extra: Record<string, unknown>) => {
+  const set = Object.fromEntries(
+    Object.entries(extra).filter(([, value]) => value !== undefined),
+  )
+  return Object.keys(set).length > 0 ? ([set] as const) : ([] as const)
+}
+
+/**
  * Query keys for each fetch function, for use with TanStack Query or any
  * cache keyed by arrays. The React hooks use these.
  */
@@ -70,10 +82,22 @@ export const alaQueryKeys = {
     imageProxyUrl
       ? (["speciesImage", id, format, imageProxyUrl] as const)
       : (["speciesImage", id, format] as const),
+  /**
+   * `options` are the query settings of `fetchSpeciesOccurrencesPage`, other
+   * than its paging and signal.
+   */
   speciesOccurrences: (
     guid: string | null | undefined,
     maxResults: number | undefined,
-  ) => ["alaOccurrences", "bySpecies", guid, maxResults] as const,
+    options: Record<string, unknown> = {},
+  ) =>
+    [
+      "alaOccurrences",
+      "bySpecies",
+      guid,
+      maxResults,
+      ...extraKeyPart(options),
+    ] as const,
   speciesByLocation: (options: {
     wkt?: string | undefined
     lat?: number | undefined
@@ -82,6 +106,10 @@ export const alaQueryKeys = {
     kingdom: AlaKingdom
     conservationListed: boolean
     maxResults: number
+    q?: string | undefined
+    qualityProfile?: string | undefined
+    filters?: object | undefined
+    fq?: string[] | undefined
   }) =>
     [
       "alaSpecies",
@@ -93,7 +121,16 @@ export const alaQueryKeys = {
       options.kingdom,
       options.conservationListed,
       options.maxResults,
+      ...extraKeyPart({
+        q: options.q,
+        qualityProfile: options.qualityProfile,
+        filters: options.filters,
+        fq: options.fq,
+      }),
     ] as const,
+  /** `options` are the query settings of `getAlaOccurrenceFacets`. */
+  occurrenceFacets: (options: Record<string, unknown>) =>
+    ["alaOccurrenceFacets", options] as const,
   stateConservationSpecies: (
     state: string,
     guids: string[],

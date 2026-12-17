@@ -146,6 +146,7 @@ The image hooks (`useALAImage`, `useALAImages`, `useALASpeciesImage` and `getALA
 | Species recorded in an area | `getALASpeciesByLocation` | `useALASpeciesByLocation` |
 | Occurrence records in an area | `getAlaOccurrencesByLocation` | |
 | Occurrence records for one taxon, paged | `fetchSpeciesOccurrencesPage` | `useALASpeciesOccurrences` |
+| Record counts by field (facets) | `getAlaOccurrenceFacets` | `useALAOccurrenceFacets` |
 | State conservation listings | `fetchALAStateConservationSpecies` | `useALAStateConservationSpecies` |
 | Image URLs and a taxon's images | `getSpeciesImageUrl`, `getSpeciesImages` | `useALAImage`, `useALAImages`, `useALASpeciesImage` |
 
@@ -155,10 +156,56 @@ The image hooks (`useALAImage`, `useALAImages`, `useALASpeciesImage` and `getALA
 
 Occurrence searches and species-by-area facets always leave out absence, fossil, cultivated, captive and managed records (`ALA_OCCURRENCE_FILTERS`), and always name the ALA data quality profile they use:
 
-- occurrence searches use `ALA`, ALA's general profile and its default
+- occurrence searches and facet counts use `ALA`, ALA's general profile and its default
 - species by area uses `CSDM`, which also drops records from before 1970
 
-`withAlaOccurrenceDefaults` applies the same filters and a profile to your own queries.
+Each takes a `qualityProfile` option to pick the other profile. It is typed to the two profiles because ALA ignores a profile name it doesn't know and falls back to its default without an error. `withAlaOccurrenceDefaults` applies the same filters and a profile to your own queries.
+
+### Narrowing, sorting and counting occurrences
+
+`getAlaOccurrencesByLocation`, `fetchSpeciesOccurrencesPage`, `getALASpeciesByLocation` and `getAlaOccurrenceFacets` share options for ALA's search parameters. They add to the standard filters above and never replace them. Every option is optional, and one you leave out sends nothing.
+
+| Option | Sent to ALA as | Where it works |
+| --- | --- | --- |
+| `wkt`, or `lat`, `lng` and `radius` | `wkt`, or `lat`, `lon` and `radius` | all four; `wkt` wins when both are given |
+| `q` | `q` | all but `fetchSpeciesOccurrencesPage`, which searches for its taxon |
+| `filters` | `fq`, one per filter | all four |
+| `fq` | `fq`, as you write it | all four |
+| `sort`, `dir` | `sort`, `dir` | the two occurrence record functions |
+| `facets`, `facetLimit`, `facetSort`, `facetOffset`, `facetPrefix` | `facets`, `flimit`, `fsort`, `foffset`, `fprefix` | the two occurrence record functions, with counts in `facetResults`; and `getAlaOccurrenceFacets` |
+| `qualityProfile` | `qualityProfile` | all four |
+
+`filters` covers the fields people narrow by most: `stateProvince`, `basisOfRecord`, a `year` range, `month`, `speciesGroup`, `dataResourceUid`, `institutionUid`, `collectionUid`, `hasImages` and `maxCoordinateUncertainty`. A list matches records with any of its values, and values are quoted for you. For anything else, `fq` takes ALA's own filter syntax, and `occurrenceFiltersToFq` shows what `filters` turns into.
+
+```ts
+import {
+  getAlaOccurrenceFacets,
+  getFacetResults,
+  isMissingFacetValue,
+} from "@fieldworklabs/ala-ts"
+
+// Records per family, and per decade, of plants in a polygon: human
+// observations since 1950 that have an image.
+const facets = await getAlaOccurrenceFacets({
+  facets: ["family", "decade"],
+  wkt: "POLYGON((115.7 -32.0,115.9 -32.0,115.9 -31.8,115.7 -31.8,115.7 -32.0))",
+  kingdom: "Plantae",
+  filters: {
+    basisOfRecord: "HUMAN_OBSERVATION",
+    year: { from: 1950 },
+    hasImages: true,
+  },
+  facetLimit: 10,
+  facetSort: "count",
+})
+
+for (const family of getFacetResults(facets, "family")) {
+  // ALA adds a "Not supplied" entry for records with no family.
+  if (!isMissingFacetValue(family)) console.log(family.label, family.count)
+}
+```
+
+Facet fields are ALA's names, such as `family`, `stateProvince`, `year`, `basisOfRecord` and `cl1048` (IBRA regions); `OccurrenceFacetField` lists the ones ALA documents, and any other indexed field works too. ALA returns 30 values per facet unless you set `facetLimit`, to at most 5,000. Page further with `facetOffset`. `facetPrefix` keeps only values that start with some text, which suits an autocomplete over `species` or `scientificName`.
 
 ## The live type check
 
