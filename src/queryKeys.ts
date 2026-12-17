@@ -47,8 +47,14 @@ export const alaQueryKeys = {
     ["alaSpeciesDetail", guid] as const,
   speciesImages: (guid: string | null | undefined) =>
     ["speciesImages", guid] as const,
-  speciesImage: (id: string | null | undefined, format: ImageFormat) =>
-    ["speciesImage", id, format] as const,
+  speciesImage: (
+    id: string | null | undefined,
+    format: ImageFormat,
+    imageProxyUrl?: string,
+  ) =>
+    imageProxyUrl
+      ? (["speciesImage", id, format, imageProxyUrl] as const)
+      : (["speciesImage", id, format] as const),
   speciesOccurrences: (
     guid: string | null | undefined,
     maxResults: number | undefined,

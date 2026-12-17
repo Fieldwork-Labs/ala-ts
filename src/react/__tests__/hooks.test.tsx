@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { configure } from "../../config.js"
 import { useALAImage } from "../useALAImage.js"
 import { useALASpeciesSearch } from "../useALASpeciesSearch.js"
 
@@ -22,7 +21,6 @@ const wrapperFor = (client: QueryClient) =>
 
 afterEach(() => {
   vi.restoreAllMocks()
-  configure({ imageProxyUrl: undefined })
 })
 
 describe("useALASpeciesSearch", () => {
@@ -59,16 +57,19 @@ describe("useALASpeciesSearch", () => {
 })
 
 describe("useALAImage", () => {
-  it("points at ALA directly when no proxy is configured", () => {
+  it("points at ALA directly when no proxy is given", () => {
     const { result } = renderHook(() => useALAImage("abc", "thumbnail"))
     expect(result.current.data).toBe(
       "https://images.ala.org.au/image/abc/thumbnail",
     )
   })
 
-  it("goes through the configured image proxy", () => {
-    configure({ imageProxyUrl: "https://proxy.example/ala-image" })
-    const { result } = renderHook(() => useALAImage("abc"))
+  it("goes through the image proxy when one is given", () => {
+    const { result } = renderHook(() =>
+      useALAImage("abc", undefined, {
+        imageProxyUrl: "https://proxy.example/ala-image",
+      }),
+    )
     expect(result.current.data).toBe(
       `https://proxy.example/ala-image?url=${encodeURIComponent("https://images.ala.org.au/image/abc")}`,
     )

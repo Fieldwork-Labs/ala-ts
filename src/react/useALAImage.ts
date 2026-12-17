@@ -4,6 +4,7 @@ import {
   getSpeciesImages,
   getSpeciesImageUrl,
   type ImageFormat,
+  type ImageUrlOptions,
 } from "../images.js"
 import { alaQueryKeys } from "../queryKeys.js"
 import { useALASpeciesDetail } from "./useALASpeciesDetail.js"
@@ -13,29 +14,35 @@ import { DEFAULT_STALE_TIME, type AlaQueryOptions } from "./shared.js"
 export const getALAImageQuery = (
   id: string | null | undefined,
   format: ImageFormat,
-  options: AlaQueryOptions = {},
+  options: AlaQueryOptions & ImageUrlOptions = {},
 ) => {
-  const { enabled = true, ...queryOptions } = options
+  const { enabled = true, imageProxyUrl, ...queryOptions } = options
   return {
-    queryKey: alaQueryKeys.speciesImage(id, format),
-    queryFn: () => (id ? getSpeciesImageUrl({ id, format }) : null),
+    queryKey: alaQueryKeys.speciesImage(id, format, imageProxyUrl),
+    queryFn: () =>
+      id ? getSpeciesImageUrl({ id, format, imageProxyUrl }) : null,
     enabled: enabled && Boolean(id),
     ...queryOptions,
   }
 }
 
-/** The URL of one ALA image, through the configured proxy if there is one. */
-export const useALAImage = (id?: string | null, format?: ImageFormat) => ({
-  data: id ? getSpeciesImageUrl({ id, format }) : null,
+/** The URL of one ALA image, through `imageProxyUrl` when given. */
+export const useALAImage = (
+  id?: string | null,
+  format?: ImageFormat,
+  { imageProxyUrl }: ImageUrlOptions = {},
+) => ({
+  data: id ? getSpeciesImageUrl({ id, format, imageProxyUrl }) : null,
 })
 
 /** URLs of the occurrence images ALA holds for a taxon. */
 export const useALAImages = (
   guid?: string | null,
   format?: ImageFormat,
-  options: AlaQueryOptions = {},
+  options: AlaQueryOptions & ImageUrlOptions = {},
 ) => {
   const {
+    imageProxyUrl,
     enabled = true,
     staleTime = DEFAULT_STALE_TIME,
     retry = 2,
@@ -51,8 +58,9 @@ export const useALAImages = (
   })
 
   const imageUrls = useMemo(
-    () => (data ?? []).map((id) => getSpeciesImageUrl({ id, format })),
-    [data, format],
+    () =>
+      (data ?? []).map((id) => getSpeciesImageUrl({ id, format, imageProxyUrl })),
+    [data, format, imageProxyUrl],
   )
 
   return { data: imageUrls, imageIds: data, isLoading, isError, error }
@@ -62,10 +70,11 @@ export const useALAImages = (
 export const useALASpeciesImage = ({
   guid,
   format = "thumbnail",
+  imageProxyUrl,
 }: {
   guid?: string | null
   format?: ImageFormat
-}) => {
+} & ImageUrlOptions) => {
   const { data: species } = useALASpeciesDetail(guid)
-  return useALAImage(species?.imageIdentifier, format).data
+  return useALAImage(species?.imageIdentifier, format, { imageProxyUrl }).data
 }

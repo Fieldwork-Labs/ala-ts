@@ -1,4 +1,4 @@
-import { assertOk, type RequestOptions } from "./config.js"
+import { assertOk, type RequestOptions } from "./http.js"
 import { matchesAlaKingdom, type AlaKingdom } from "./kingdom.js"
 
 export const COMMON_NAME_MATCH_URL =

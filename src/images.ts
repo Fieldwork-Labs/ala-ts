@@ -1,4 +1,4 @@
-import { assertOk, getConfig, type RequestOptions } from "./config.js"
+import { assertOk, type RequestOptions } from "./http.js"
 
 export const ALA_IMAGE_URL = "https://images.ala.org.au/image"
 export const SPECIES_IMAGES_URL =
@@ -9,19 +9,26 @@ export type ImageFormat = "original" | "thumbnail" | undefined
 
 const NOT_SUPPLIED_IMAGE = "Not supplied"
 
-/**
- * The URL of one ALA image. Goes through the image proxy when one is set
- * with `configure({ imageProxyUrl })`, otherwise straight to ALA.
- */
+/** Options for building image URLs. */
+export interface ImageUrlOptions {
+  /**
+   * Address of an image proxy you host. When given, the URL goes through it as
+   * `${imageProxyUrl}?url=<ALA image URL>`. When left out, the URL points at
+   * ALA's image service directly.
+   */
+  imageProxyUrl?: string | undefined
+}
+
+/** The URL of one ALA image, through `imageProxyUrl` when given. */
 export const getSpeciesImageUrl = ({
   id,
   format,
+  imageProxyUrl,
 }: {
   id: string
   format?: ImageFormat
-}): string => {
+} & ImageUrlOptions): string => {
   const alaUrl = `${ALA_IMAGE_URL}/${id}${format ? `/${format}` : ""}`
-  const { imageProxyUrl } = getConfig()
   if (!imageProxyUrl) return alaUrl
   return `${imageProxyUrl}?url=${encodeURIComponent(alaUrl)}`
 }
