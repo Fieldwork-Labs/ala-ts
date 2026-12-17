@@ -103,6 +103,40 @@ describe("useALAImage", () => {
 })
 
 describe("useALASpeciesOccurrences", () => {
+  const pagesOf = (totalRecords: number) => async (input: string | URL | Request) => {
+    const url = new URL(String(input))
+    const start = Number(url.searchParams.get("start"))
+    const pageSize = Number(url.searchParams.get("pageSize"))
+    return Response.json({
+      startIndex: start,
+      pageSize,
+      totalRecords,
+      occurrences: Array.from({ length: pageSize }, (_, i) => ({
+        uuid: String(start + i),
+        decimalLatitude: -31.9,
+        decimalLongitude: 115.8,
+      })),
+    })
+  }
+
+  it("stops at 5000 records without maxResults when more match", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(pagesOf(6000))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { result } = renderHook(() => useALASpeciesOccurrences("g1"), {
+      wrapper: wrapperFor(client),
+    })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    for (let i = 0; i < 60 && result.current.hasNextPage; i++)
+      await act(() => result.current.fetchNextPage())
+    expect(result.current.occurrences).toHaveLength(5000)
+    expect(result.current.hasNextPage).toBe(false)
+    const sizes = fetchMock.mock.calls.map(([input]) =>
+      new URL(String(input)).searchParams.get("pageSize"),
+    )
+    expect(sizes).toHaveLength(50)
+    expect(sizes.every((size) => size === "100")).toBe(true)
+  })
+
   it("loads no more than maxResults records", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = new URL(String(input))
