@@ -49,7 +49,8 @@ export type OccurrenceByLocation<Extra extends keyof Occurrence = never> =
 
 /**
  * How many records to ask for in a page starting at `start`, so that no
- * request goes past `maxResults`. 0 means the cap is already reached.
+ * request goes past `maxResults` (5000 when left out). 0 means the cap is
+ * already reached, or that `pageSize` was 0.
  */
 export const getOccurrencePageSize = (
   start: number,
@@ -85,7 +86,8 @@ export interface OccurrencesByLocationOptions<
  * One page of occurrence records of species and subspecies within a radius
  * of a point, using ALA's "ALA" data profile and the standard filters.
  * Returns null when `lat` or `lng` is missing. Throws a RangeError when
- * `pageParam` is already at or past `maxResults`.
+ * `pageParam` is already at or past `maxResults`. `pageSize: 0` asks for the
+ * total count only.
  */
 export const getAlaOccurrencesByLocation = async <
   Extra extends keyof Occurrence = never,
@@ -107,11 +109,11 @@ export const getAlaOccurrencesByLocation = async <
     throw new Error("Max results exceeded")
 
   if (!lat || !lng) return null
-  const size = getOccurrencePageSize(pageParam, maxResults, pageSize)
-  if (size === 0)
+  if (pageParam >= maxResults)
     throw new RangeError(
       `pageParam ${pageParam} is at or past maxResults ${maxResults}`,
     )
+  const size = getOccurrencePageSize(pageParam, maxResults, pageSize)
   const params = new URLSearchParams({
     fq: `kingdom:${kingdom}`,
     lat: lat.toString(),
@@ -176,16 +178,16 @@ export const fetchSpeciesOccurrencesPage = async (
 
 /**
  * The start index of the page after `page`, or undefined when there is none.
- * `maxResults` caps the records fetched across all pages.
+ * `maxResults` caps the records fetched across all pages; it defaults to
+ * ALA's 5000, the same limit `getOccurrencePageSize` uses.
  */
 export const getNextOccurrencesStart = (
   page: Pick<OccurrencesQueryResponse<unknown>, "startIndex" | "pageSize" | "totalRecords">,
-  maxResults?: number,
+  maxResults: number = MAX_OCCURRENCE_RESULTS,
 ): number | undefined => {
+  // An empty page can't move the start forward, so paging stops there.
+  if (page.pageSize <= 0) return undefined
   const next = page.startIndex + page.pageSize
-  const end =
-    maxResults === undefined
-      ? page.totalRecords
-      : Math.min(page.totalRecords, maxResults)
+  const end = Math.min(page.totalRecords, maxResults)
   return next < end ? next : undefined
 }

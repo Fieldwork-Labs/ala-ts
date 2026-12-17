@@ -16,6 +16,16 @@ describe("getNextOccurrencesStart", () => {
     expect(getNextOccurrencesStart({ ...page, startIndex: 200 })).toBeUndefined()
   })
 
+  it("stops at ALA's 5000-record cap when maxResults is left out", () => {
+    const big = { startIndex: 4900, pageSize: 100, totalRecords: 6000 }
+    expect(getNextOccurrencesStart(big)).toBeUndefined()
+    expect(getNextOccurrencesStart({ ...big, startIndex: 4800 })).toBe(4900)
+  })
+
+  it("stops on a page with no page size", () => {
+    expect(getNextOccurrencesStart({ ...page, pageSize: 0 })).toBeUndefined()
+  })
+
   it("stops at maxResults", () => {
     expect(getNextOccurrencesStart(page, 100)).toBeUndefined()
     expect(getNextOccurrencesStart(page, 150)).toBe(100)
@@ -72,6 +82,15 @@ describe("getAlaOccurrencesByLocation", () => {
     await getAlaOccurrencesByLocation({ lat: -31.9, lng: 115.8, maxResults: 10 })
     const url = new URL(String(fetchMock.mock.calls[0]![0]))
     expect(url.searchParams.get("pageSize")).toBe("10")
+  })
+
+  it("still sends an explicit pageSize of 0, for a count without records", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json(emptyPage))
+    await getAlaOccurrencesByLocation({ lat: -31.9, lng: 115.8, pageSize: 0 })
+    const url = new URL(String(fetchMock.mock.calls[0]![0]))
+    expect(url.searchParams.get("pageSize")).toBe("0")
   })
 
   it("refuses a page that starts at maxResults", async () => {
