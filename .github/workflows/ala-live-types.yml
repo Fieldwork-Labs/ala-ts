@@ -1,0 +1,71 @@
+name: ALA live types
+
+# Checks the package's types against live ALA responses: a few small
+# read-only requests to each endpoint, each response compared with the type
+# its function declares. Runs weekly and by hand, never on pull requests, so
+# an ALA outage can't block a merge. A failure opens an issue, or adds a
+# comment to the open one.
+
+on:
+  schedule:
+    # Mondays 22:00 UTC, Tuesday 06:00 in Perth.
+    - cron: "0 22 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [feat/move-ala-code]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ala-live-types
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check ALA responses against the types
+        env:
+          ALA_CONTRACT_STRICT: "1"
+        run: pnpm test:contract
+
+      - name: Keep the samples and report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ala-live-types
+          path: contract/out/
+          if-no-files-found: ignore
+
+  report-failure:
+    needs: check
+    if: ${{ failure() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="ALA responses no longer match the types"
+          body="The weekly live type check failed: ${RUN_URL}
+          The run summary lists each field that differs. Either ALA changed a response or a request failed."
+          number=$(gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&labels=ala-live-types" --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh api "repos/${GITHUB_REPOSITORY}/issues/${number}/comments" -f body="Failed again: ${RUN_URL}"
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/labels" -f name=ala-live-types -f color=d93f0b >/dev/null 2>&1 || true
+            gh api "repos/${GITHUB_REPOSITORY}/issues" -f title="$title" -f body="$body" -f "labels[]=ala-live-types"
+          fi

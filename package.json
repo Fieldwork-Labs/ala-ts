@@ -1,5 +1,5 @@
 {
-  "name": "ala-ts",
+  "name": "@fieldworklabs/ala-ts",
   "version": "0.0.0",
   "private": true,
   "description": "A TypeScript API client for the Atlas of Living Australia, with React hooks",
@@ -42,7 +42,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:contract": "vitest run --config contract/vitest.config.ts"
   },
   "peerDependencies": {
     "@tanstack/react-query": "^5.0.0",
@@ -59,9 +60,14 @@
   "packageManager": "pnpm@10.28.0",
   "devDependencies": {
     "@tanstack/react-query": "^5.108.7",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "jsdom": "^26.1.0",
     "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"
   },
@@ -69,5 +75,8 @@
     "onlyBuiltDependencies": [
       "esbuild"
     ]
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
