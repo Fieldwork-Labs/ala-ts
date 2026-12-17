@@ -27,7 +27,7 @@
 
 **ala-ts** is a typed client for the [Atlas of Living Australia](https://www.ala.org.au/) (ALA) web services: species search, name matching, species pages, occurrence records, species lists for an area, state conservation lists and images. It's for anyone building on Australian biodiversity data in TypeScript, from a quick script in Node to a React app for field surveys.
 
-It was built for [Fieldbook](https://fieldbook.xyz), a flora and vegetation survey app, and is kept by [Fieldwork Labs](https://github.com/Fieldwork-Labs). It is not an official ALA project.
+It was built for [Fieldbook](https://fieldbook.xyz), a flora and vegetation survey app, and is kept by [Fieldwork Labs](https://github.com/Fieldwork-Labs). This package is not an official ALA project and Fieldwork Labs is not affiliated with ALA.
 
 > [!NOTE]
 > **Not released yet.** The package is at 0.x and is not on npm yet, so the npm badge stays empty until the first release. The API can still change between minor versions; see the [roadmap](#roadmap).
@@ -200,7 +200,7 @@ Still to build, in order:
 
 ## Contributing
 
-Bug reports, fixes and new endpoints are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to set up, test and add a changeset. By taking part you agree to the [code of conduct](./CODE_OF_CONDUCT.md).
+Bug reports, fixes and new endpoints are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to set up, test and add a changeset.
 
 ```sh
 pnpm install

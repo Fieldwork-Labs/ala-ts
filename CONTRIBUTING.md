@@ -8,8 +8,6 @@ Thanks for helping. Bug reports, fixes, type corrections and new ALA endpoints a
 - For a new endpoint or an API change, open an issue first so we can agree on the shape before you write it. The package is at 0.x, so API changes are possible, but we'd rather make them on purpose.
 - Security problems go through [SECURITY.md](./SECURITY.md), not a public issue.
 
-By taking part you agree to the [code of conduct](./CODE_OF_CONDUCT.md).
-
 ## Setting up
 
 You need Node 20 or later (CI uses 22, see `.nvmrc`) and [pnpm](https://pnpm.io/).
