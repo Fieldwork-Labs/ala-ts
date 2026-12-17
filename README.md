@@ -27,10 +27,10 @@
 
 **ala-ts** is a typed client for the [Atlas of Living Australia](https://www.ala.org.au/) (ALA) web services: species search, name matching, species pages, occurrence records, species lists for an area, state conservation lists and images. It's for anyone building on Australian biodiversity data in TypeScript, from a quick script in Node to a React app for field surveys.
 
-It was built for [Fieldbook](https://fieldbook.xyz), a flora and vegetation survey app, and is kept by [Fieldwork Labs](https://github.com/Fieldwork-Labs). This package is not an official ALA project and Fieldwork Labs is not affiliated with ALA.
+It was built for [Fieldbook](https://fieldbook.xyz), a flora and vegetation survey app, and is kept by [Fieldwork Labs](https://fieldworklabs.xyz). This package is not an official ALA project and Fieldwork Labs is not affiliated with ALA.
 
 > [!NOTE]
-> **Not released yet.** The package is at 0.x and is not on npm yet, so the npm badge stays empty until the first release. The API can still change between minor versions; see the [roadmap](#roadmap).
+> **Early days.** The package is at 0.x, so the API can still change between minor versions.
 
 ## Why ala-ts
 
@@ -176,9 +176,9 @@ Run it locally with `pnpm test:contract`; it writes a report and the raw samples
 
 This package calls ALA's public web services and ships no data. The records you fetch carry their own licences, mostly Creative Commons with attribution. Cite ALA and each record's data provider as their terms ask.
 
-## Roadmap
+## Status
 
-Done so far:
+Built so far:
 
 - core client: species search, bulk search by GUID and by name, bulk lookup, species detail, name and common-name matching, occurrence search, occurrences by area, species by area, state conservation lists, images
 - shared occurrence filters and named data profiles
@@ -187,16 +187,6 @@ Done so far:
 - package setup: exports map, types, ESM only, dist-only files list, 0.x version
 - unit tests and the weekly live type check
 - release tooling: publint and are-the-types-wrong in CI, Changesets, and a release workflow with npm trusted publishing and provenance
-
-Still to build, in order:
-
-1. First release, once the repo is public and trusted publishing is linked on npm (see Releasing).
-2. Cleanups that change the API, while it's still 0.x:
-   - escape user input in Solr queries
-   - a typed `AlaApiError` in place of plain errors and silent nulls
-   - one bulk species search in place of the GUID and name versions
-   - tidier names, a required `kingdom` where it now defaults to "Plantae", and options objects in place of positional arguments
-3. Switch Fieldbook and Nasti over to the package.
 
 ## Contributing
 

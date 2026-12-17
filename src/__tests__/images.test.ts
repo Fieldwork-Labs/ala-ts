@@ -19,7 +19,7 @@ describe("getSpeciesImageUrl", () => {
 })
 
 describe("alaQueryKeys.speciesImage", () => {
-  it("keeps the Fieldbook key without a proxy and adds the proxy when given", () => {
+  it("keeps the original key without a proxy and adds the proxy when given", () => {
     expect(alaQueryKeys.speciesImage("abc", "thumbnail")).toEqual([
       "speciesImage",
       "abc",
