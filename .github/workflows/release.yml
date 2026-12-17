@@ -5,7 +5,9 @@ name: Release
 # with trusted publishing (OIDC, no npm token stored here) and provenance.
 #
 # Publishing is skipped while package.json has "private": true, and when the
-# version is already on npm.
+# version is already on npm. Tagging is a separate step: if a version is on npm
+# but its tag is missing (a failed tag push, or a first publish by hand), the
+# next run tags the commit npm recorded for that version.
 
 on:
   push:
@@ -21,6 +23,9 @@ concurrency:
 
 jobs:
   release:
+    # workflow_dispatch ignores the push branch filter and lets a maintainer
+    # pick any branch, so only ever release from main.
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -61,13 +66,16 @@ jobs:
           private=$(node -p "Boolean(require('./package.json').private)")
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if [ "$private" = "true" ]; then
-            echo "package.json is private, so nothing is published."
+            echo "package.json is private, so nothing is published or tagged."
             echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "tag=false" >> "$GITHUB_OUTPUT"
           elif npm view "$name@$version" version >/dev/null 2>&1; then
             echo "$name@$version is already on npm."
             echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "tag=true" >> "$GITHUB_OUTPUT"
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "tag=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Publish to npm
@@ -75,10 +83,45 @@ jobs:
         # No NODE_AUTH_TOKEN: npm authenticates with the workflow's OIDC token.
         run: npm publish --provenance --access public
 
+      # Runs after every publish, and on later runs too, so a tag that failed to
+      # push (or a version published by hand) gets its tag. The tag goes on the
+      # commit npm recorded as gitHead for that version, never just on HEAD.
       - name: Tag the release
-        if: ${{ steps.check.outputs.publish == 'true' }}
+        if: ${{ steps.check.outputs.tag == 'true' }}
         env:
           VERSION: ${{ steps.check.outputs.version }}
+          PUBLISHED_NOW: ${{ steps.check.outputs.publish }}
         run: |
-          git tag "v$VERSION"
-          git push origin "v$VERSION"
+          name=$(node -p "require('./package.json').name")
+          tag="v$VERSION"
+          published=""
+          for attempt in 1 2 3 4 5 6; do
+            published=$(npm view "$name@$VERSION" gitHead 2>/dev/null || true)
+            [ -n "$published" ] && break
+            [ "$PUBLISHED_NOW" = "true" ] || break
+            sleep 10
+          done
+          if [ -z "$published" ]; then
+            if [ "$PUBLISHED_NOW" = "true" ]; then
+              published=$(git rev-parse HEAD)
+              echo "npm has no gitHead for $VERSION yet; using the commit just published from."
+            else
+              echo "::error::npm has no gitHead for $name@$VERSION, so the commit it was published from is unknown. Tag it by hand (see README, Releasing)."
+              exit 1
+            fi
+          fi
+          # An annotated tag lists its commit on the peeled ^{} line.
+          existing=$(git ls-remote --tags origin "refs/tags/$tag^{}" | cut -f1)
+          [ -n "$existing" ] || existing=$(git ls-remote --tags origin "refs/tags/$tag" | cut -f1)
+          if [ -n "$existing" ]; then
+            if [ "$existing" = "$published" ]; then
+              echo "$tag already points to $published."
+              exit 0
+            fi
+            echo "::error::$tag points to $existing, but npm published $VERSION from $published. Fix the tag by hand (see README, Releasing)."
+            exit 1
+          fi
+          git fetch --no-tags --depth=1 origin "$published"
+          git tag "$tag" "$published"
+          git push origin "refs/tags/$tag"
+          echo "Tagged $published as $tag."

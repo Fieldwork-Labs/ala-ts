@@ -221,13 +221,29 @@ Versions are managed with [Changesets](https://github.com/changesets/changesets)
 pnpm changeset
 ```
 
-On main, the Release workflow keeps a "Version packages" PR up to date with the pending changesets. Merging it bumps the version and changelog, and the next run publishes to npm with trusted publishing and provenance. No npm token is stored in the repo.
+On main, the Release workflow keeps a "Version packages" PR up to date with the pending changesets. Merging it bumps the version and changelog, and the next run publishes to npm with trusted publishing and provenance, then tags the release. No npm token is stored in the repo. The workflow only releases from main, even when it's started by hand on another branch.
+
+Two GitHub settings matter here:
+
+- Changesets can only open the "Version packages" PR if Settings > Actions > General > Workflow permissions has **Allow GitHub Actions to create and approve pull requests** turned on.
+- The workflow opens that PR with the built-in `GITHUB_TOKEN`, so its CI runs wait for a maintainer to approve them (**Approve workflows to run** on the PR) before the required checks can finish.
 
 Nothing is published while `package.json` has `"private": true`. Before the first release:
 
 1. Make the GitHub repo public, since npm can't attach provenance from a private repo.
-2. On npmjs.com, add a trusted publisher for `@fieldworklabs/ala-ts`: GitHub Actions, repo `Fieldwork-Labs/ala-ts`, workflow `release.yml`. If npm won't add one before the package exists, publish 0.1.0 once by hand from a clean checkout of main, then add it.
-3. Remove `"private": true` from `package.json`.
+2. On npmjs.com, add a trusted publisher for `@fieldworklabs/ala-ts`: GitHub Actions, repo `Fieldwork-Labs/ala-ts`, workflow `release.yml`, and tick **Allow npm publish**, because the workflow runs `npm publish` directly (new configurations only allow staged publishes by default). A new trusted publisher expires if it isn't used for a publish within 2 days, so do this just before step 3.
+3. Bump the version to 0.1.0 and remove `"private": true`: merge the "Version packages" PR, then a PR that removes `"private": true` from `package.json`. The Release run on main after that publishes 0.1.0 and tags it `v0.1.0`.
+4. Only if npm wouldn't add a trusted publisher in step 2 because the package doesn't exist yet: the Release run after step 3 fails at the publish step, which is expected. Publish 0.1.0 once by hand from a clean checkout of main at that commit (`pnpm install --frozen-lockfile && pnpm build && npm publish --access public`), then add the trusted publisher as in step 2. Re-run the Release workflow on main, and it sees 0.1.0 on npm and tags that commit `v0.1.0`.
+
+### Recovering a missing or wrong tag
+
+The Release workflow tags each version with the commit that npm recorded for it (`npm view @fieldworklabs/ala-ts@<version> gitHead`). If a tag push fails, the next run on main adds it, and you can start a run by hand from the Actions tab. If the run stops because the tag points somewhere else, or npm has no `gitHead`, tag it yourself:
+
+```sh
+sha=$(npm view @fieldworklabs/ala-ts@0.1.0 gitHead)
+git tag v0.1.0 "$sha"         # add -f to move a wrong tag
+git push origin v0.1.0        # add --force to move a wrong tag
+```
 
 ## Licence
 
