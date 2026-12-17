@@ -1,6 +1,18 @@
 import { assertOk, type RequestOptions } from "./http.js"
 import type { AlaKingdom } from "./kingdom.js"
-import { withAlaOccurrenceDefaults } from "./occurrenceDefaults.js"
+import {
+  withAlaOccurrenceDefaults,
+  type AlaQualityProfile,
+} from "./occurrenceDefaults.js"
+import {
+  applyOccurrenceArea,
+  applyOccurrenceQueryOptions,
+  hasOccurrenceArea,
+  type OccurrenceAreaOptions,
+  type OccurrenceFacetOptions,
+  type OccurrenceFilterOptions,
+  type OccurrenceSortOptions,
+} from "./occurrenceQuery.js"
 import type { Occurrence, OccurrencesQueryResponse } from "./occurrenceTypes.js"
 
 export const OCCURRENCE_SEARCH_URL =
@@ -60,11 +72,11 @@ export const getOccurrencePageSize = (
 
 export interface OccurrencesByLocationOptions<
   Extra extends keyof Occurrence = never,
-> extends RequestOptions {
-  lat?: number | undefined
-  lng?: number | undefined
-  /** Search radius in kilometres. Defaults to 50. */
-  radius?: number | undefined
+> extends RequestOptions,
+    OccurrenceAreaOptions,
+    OccurrenceFilterOptions,
+    OccurrenceSortOptions,
+    OccurrenceFacetOptions {
   /**
    * Upper bound on records across pages; at most 5000. A page is shortened
    * so that it never runs past this.
@@ -80,14 +92,21 @@ export interface OccurrencesByLocationOptions<
   pageParam?: number | undefined
   /** More fields to return with each record. */
   extraFields?: Extra[] | undefined
+  /** A search query to narrow the records. Defaults to all records. */
+  q?: string | undefined
+  /** The ALA data profile to search under. Defaults to "ALA". */
+  qualityProfile?: AlaQualityProfile | undefined
 }
 
 /**
- * One page of occurrence records of species and subspecies within a radius
- * of a point, using ALA's "ALA" data profile and the standard filters.
- * Returns null when `lat` or `lng` is missing. Throws a RangeError when
- * `pageParam` is already at or past `maxResults`. `pageSize: 0` asks for the
- * total count only.
+ * One page of occurrence records of species and subspecies in an area (a WKT
+ * polygon, or a point and radius), using ALA's "ALA" data profile and the
+ * standard filters. Narrow the records with `filters`, `fq` and `q`, order
+ * them with `sort` and `dir`, and count them by field with `facets`: the
+ * counts come back in `facetResults`, alongside the record page. Returns
+ * null when there is no area: no `wkt`, and `lat` or `lng` missing. Throws a
+ * RangeError when `pageParam` is already at or past `maxResults`. `pageSize:
+ * 0` asks for the total count and facets only.
  */
 export const getAlaOccurrencesByLocation = async <
   Extra extends keyof Occurrence = never,
@@ -97,10 +116,22 @@ export const getAlaOccurrencesByLocation = async <
   pageSize = OCCURRENCE_PAGE_SIZE,
   lat,
   lng,
+  wkt,
   conservationListed,
   kingdom = "Plantae",
   pageParam = 0,
   extraFields,
+  q,
+  qualityProfile = "ALA",
+  filters,
+  fq,
+  sort,
+  dir,
+  facets,
+  facetLimit,
+  facetSort,
+  facetOffset,
+  facetPrefix,
   signal,
 }: OccurrencesByLocationOptions<Extra>): Promise<OccurrencesQueryResponse<
   OccurrenceByLocation<Extra>
@@ -108,7 +139,7 @@ export const getAlaOccurrencesByLocation = async <
   if (maxResults > MAX_OCCURRENCE_RESULTS)
     throw new Error("Max results exceeded")
 
-  if (!lat || !lng) return null
+  if (!hasOccurrenceArea({ wkt, lat, lng })) return null
   if (pageParam >= maxResults)
     throw new RangeError(
       `pageParam ${pageParam} is at or past maxResults ${maxResults}`,
@@ -116,17 +147,28 @@ export const getAlaOccurrencesByLocation = async <
   const size = getOccurrencePageSize(pageParam, maxResults, pageSize)
   const params = new URLSearchParams({
     fq: `kingdom:${kingdom}`,
-    lat: lat.toString(),
-    lon: lng.toString(),
-    radius: radius.toString(),
     start: pageParam.toString(),
     pageSize: size.toString(),
     fl: [...OCCURRENCE_BY_LOCATION_FIELDS, ...(extraFields ?? [])].join(","),
   })
+  if (q) params.set("q", q)
+  // WKT takes priority over the point and radius, as in species by location.
+  applyOccurrenceArea(params, { wkt, lat, lng, radius })
   params.append("fq", "country:Australia")
   params.append("fq", 'taxonRank:"species" OR taxonRank:"subspecies"')
   if (conservationListed) params.append("fq", "stateConservation:*")
-  const query = withAlaOccurrenceDefaults(params, "ALA")
+  applyOccurrenceQueryOptions(params, {
+    filters,
+    fq,
+    sort,
+    dir,
+    facets,
+    facetLimit,
+    facetSort,
+    facetOffset,
+    facetPrefix,
+  })
+  const query = withAlaOccurrenceDefaults(params, qualityProfile)
 
   const response = await fetch(`${OCCURRENCE_SEARCH_URL}?${query}`, { signal: signal ?? null })
   assertOk(response)
@@ -135,22 +177,47 @@ export const getAlaOccurrencesByLocation = async <
   >
 }
 
-export interface SpeciesOccurrencesPageOptions extends RequestOptions {
+export interface SpeciesOccurrencesPageOptions
+  extends RequestOptions,
+    OccurrenceAreaOptions,
+    OccurrenceFilterOptions,
+    OccurrenceSortOptions,
+    OccurrenceFacetOptions {
   /** Index of the first record. Defaults to 0. */
   start?: number | undefined
   pageSize?: number | undefined
+  /** The ALA data profile to search under. Defaults to "ALA". */
+  qualityProfile?: AlaQualityProfile | undefined
 }
 
 /**
  * One page of Australian occurrence records for a taxon, using ALA's "ALA"
  * data profile and the standard filters. Records without coordinates are
- * dropped from the page.
+ * dropped from the page. Limit the records to an area with `wkt`, or `lat`,
+ * `lng` and `radius`, narrow them with `filters` and `fq`, order them with
+ * `sort` and `dir`, and count them by field with `facets`. The page's
+ * `totalRecords` and `facetResults` count every matching record, including
+ * ones dropped from the page for lacking coordinates.
  */
 export const fetchSpeciesOccurrencesPage = async (
   guid: string,
   {
     start = 0,
     pageSize = OCCURRENCE_PAGE_SIZE,
+    wkt,
+    lat,
+    lng,
+    radius,
+    filters,
+    fq,
+    sort,
+    dir,
+    facets,
+    facetLimit,
+    facetSort,
+    facetOffset,
+    facetPrefix,
+    qualityProfile = "ALA",
     signal,
   }: SpeciesOccurrencesPageOptions = {},
 ): Promise<OccurrencesQueryResponse> => {
@@ -160,8 +227,20 @@ export const fetchSpeciesOccurrencesPage = async (
     start: start.toString(),
     pageSize: pageSize.toString(),
   })
+  applyOccurrenceArea(params, { wkt, lat, lng, radius })
   params.append("fq", "country:Australia")
-  const query = withAlaOccurrenceDefaults(params, "ALA")
+  applyOccurrenceQueryOptions(params, {
+    filters,
+    fq,
+    sort,
+    dir,
+    facets,
+    facetLimit,
+    facetSort,
+    facetOffset,
+    facetPrefix,
+  })
+  const query = withAlaOccurrenceDefaults(params, qualityProfile)
 
   const response = await fetch(`${OCCURRENCE_SEARCH_URL}?${query}`, { signal: signal ?? null })
   assertOk(response)

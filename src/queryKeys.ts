@@ -1,6 +1,122 @@
 import type { AlaKingdom } from "./kingdom.js"
 import type { ImageFormat } from "./images.js"
+import type { OccurrenceFacetsOptions } from "./occurrenceFacets.js"
+import type { SpeciesOccurrencesPageOptions } from "./occurrences.js"
+import type { SpeciesByLocationOptions } from "./speciesByLocation.js"
 import type { AlaState } from "./speciesSearch.js"
+
+type SpeciesByLocationKeyExtra = "q" | "qualityProfile" | "filters" | "fq"
+
+/**
+ * The settings of `extra` that are set, as a one-item list; empty when none
+ * is. Appended to a key, it leaves the key as it was for callers who don't
+ * use these settings, so their cached results stay valid.
+ */
+const extraKeyPart = (extra: object) => {
+  const set = Object.fromEntries(
+    Object.entries(extra).filter(([, value]) => value !== undefined),
+  )
+  return Object.keys(set).length > 0 ? ([set] as const) : ([] as const)
+}
+
+/** What decides a species occurrences page, not where it starts or its size. */
+export type SpeciesOccurrencesKeyOptions = Omit<
+  SpeciesOccurrencesPageOptions,
+  "start" | "pageSize" | "signal"
+>
+
+type SpeciesOccurrencesKey = readonly [
+  "alaOccurrences",
+  "bySpecies",
+  string | null | undefined,
+  number | undefined,
+]
+
+// The signature of calls that predate the options goes last: TypeScript reads
+// `Parameters` and `ReturnType` from the last overload, so code that derives
+// types from this factory sees the signature it always had. A call with
+// options can't match the one without, so it resolves to the first.
+function speciesOccurrencesKey(
+  guid: string | null | undefined,
+  maxResults: number | undefined,
+  options: SpeciesOccurrencesKeyOptions,
+): SpeciesOccurrencesKey | readonly [...SpeciesOccurrencesKey, object]
+function speciesOccurrencesKey(
+  guid: string | null | undefined,
+  maxResults: number | undefined,
+): SpeciesOccurrencesKey
+function speciesOccurrencesKey(
+  guid: string | null | undefined,
+  maxResults: number | undefined,
+  options: SpeciesOccurrencesKeyOptions = {},
+) {
+  // The types leave these out, but a wider object can still carry them, and
+  // an AbortSignal or a page start must never reach a cache key.
+  const { start, pageSize, signal, ...settings } =
+    options as SpeciesOccurrencesPageOptions
+  return [
+    "alaOccurrences",
+    "bySpecies",
+    guid,
+    maxResults,
+    ...extraKeyPart(settings),
+  ] as const
+}
+
+/** What decides which area and species a species by location query covers. */
+export type SpeciesByLocationKeyOptions = Omit<
+  SpeciesByLocationOptions,
+  "signal" | "radius" | "conservationListed" | "maxResults" | SpeciesByLocationKeyExtra
+> & {
+  radius: number
+  conservationListed: boolean
+  maxResults: number
+}
+
+/** The settings that narrow or change what a species by location query counts. */
+export type SpeciesByLocationKeyExtraOptions = Pick<
+  SpeciesByLocationOptions,
+  SpeciesByLocationKeyExtra
+>
+
+type SpeciesByLocationKey = readonly [
+  "alaSpecies",
+  "byLocation",
+  string | undefined,
+  number | undefined,
+  number | undefined,
+  number,
+  AlaKingdom,
+  boolean,
+  number,
+]
+
+// As for the species occurrences key, the signature without the extra
+// settings goes last.
+function speciesByLocationKey(
+  options: SpeciesByLocationKeyOptions,
+  extra: SpeciesByLocationKeyExtraOptions,
+): SpeciesByLocationKey | readonly [...SpeciesByLocationKey, object]
+function speciesByLocationKey(
+  options: SpeciesByLocationKeyOptions,
+): SpeciesByLocationKey
+function speciesByLocationKey(
+  options: SpeciesByLocationKeyOptions,
+  extra: SpeciesByLocationKeyExtraOptions = {},
+) {
+  return [
+    "alaSpecies",
+    "byLocation",
+    options.wkt,
+    options.lat,
+    options.lng,
+    options.radius,
+    options.kingdom,
+    options.conservationListed,
+    options.maxResults,
+    ...extraKeyPart(extra),
+  ] as const
+}
 
 /**
  * Query keys for each fetch function, for use with TanStack Query or any
@@ -70,30 +186,14 @@ export const alaQueryKeys = {
     imageProxyUrl
       ? (["speciesImage", id, format, imageProxyUrl] as const)
       : (["speciesImage", id, format] as const),
-  speciesOccurrences: (
-    guid: string | null | undefined,
-    maxResults: number | undefined,
-  ) => ["alaOccurrences", "bySpecies", guid, maxResults] as const,
-  speciesByLocation: (options: {
-    wkt?: string | undefined
-    lat?: number | undefined
-    lng?: number | undefined
-    radius: number
-    kingdom: AlaKingdom
-    conservationListed: boolean
-    maxResults: number
-  }) =>
-    [
-      "alaSpecies",
-      "byLocation",
-      options.wkt,
-      options.lat,
-      options.lng,
-      options.radius,
-      options.kingdom,
-      options.conservationListed,
-      options.maxResults,
-    ] as const,
+  speciesOccurrences: speciesOccurrencesKey,
+  speciesByLocation: speciesByLocationKey,
+  /** `options` are the query settings of `getAlaOccurrenceFacets`. */
+  occurrenceFacets: (options: Omit<OccurrenceFacetsOptions, "signal">) => {
+    // Keep a signal that a wider object carries out of the key.
+    const { signal, ...settings } = options as OccurrenceFacetsOptions
+    return ["alaOccurrenceFacets", settings] as const
+  },
   stateConservationSpecies: (
     state: string,
     guids: string[],

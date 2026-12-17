@@ -7,6 +7,19 @@ export * from "./kingdom.js"
 export * from "./occurrenceDefaults.js"
 export * from "./occurrenceTypes.js"
 export * from "./occurrences.js"
+export {
+  occurrenceFiltersToFq,
+  quoteFacetValue,
+  type OccurrenceAreaOptions,
+  type OccurrenceBasisOfRecord,
+  type OccurrenceFacetField,
+  type OccurrenceFacetOptions,
+  type OccurrenceFacetSort,
+  type OccurrenceFilterOptions,
+  type OccurrenceFilters,
+  type OccurrenceSortOptions,
+} from "./occurrenceQuery.js"
+export * from "./occurrenceFacets.js"
 export * from "./speciesByLocation.js"
 export * from "./speciesSearch.js"
 export * from "./bulkSpeciesSearch.js"

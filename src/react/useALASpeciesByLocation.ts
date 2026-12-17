@@ -20,17 +20,16 @@ export const useALASpeciesByLocation = ({
   kingdom,
   conservationListed = false,
   maxResults = MAX_ALA_RESULTS,
+  q,
+  qualityProfile,
+  filters,
+  fq,
 }: UseALASpeciesByLocationOptions) =>
   useQuery({
-    queryKey: alaQueryKeys.speciesByLocation({
-      wkt,
-      lat,
-      lng,
-      radius,
-      kingdom,
-      conservationListed,
-      maxResults,
-    }),
+    queryKey: alaQueryKeys.speciesByLocation(
+      { wkt, lat, lng, radius, kingdom, conservationListed, maxResults },
+      { q, qualityProfile, filters, fq },
+    ),
     queryFn: ({ signal }) =>
       getALASpeciesByLocation({
         wkt,
@@ -40,6 +39,10 @@ export const useALASpeciesByLocation = ({
         kingdom,
         conservationListed,
         maxResults,
+        q,
+        qualityProfile,
+        filters,
+        fq,
         signal,
       }),
     enabled: Boolean(wkt) || (lat != null && lng != null),

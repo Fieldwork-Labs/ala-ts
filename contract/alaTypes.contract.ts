@@ -23,6 +23,7 @@ import {
   fetchSpeciesDetail,
   fetchSpeciesOccurrencesPage,
   getALASpeciesByLocation,
+  getAlaOccurrenceFacets,
   getAlaOccurrencesByLocation,
   getSpeciesImages,
   getSpeciesLookup,
@@ -291,6 +292,38 @@ describe("ALA responses match the TypeScript types", () => {
     )
     await take("occurrences for one taxon", "T_occurrences", () =>
       fetchSpeciesOccurrencesPage(plantGuid, { pageSize: 5 }),
+    )
+
+    // Facets named in the request. The record search and the facets service
+    // shape them differently (the search sends no per-facet `count`), so each
+    // is sampled, with more than one facet so a multi-field response is seen.
+    await take("occurrences by area, with facets", "T_occurrencesByArea", () =>
+      getAlaOccurrencesByLocation({
+        lat: LAT,
+        lng: LNG,
+        radius: 2,
+        pageSize: 5,
+        kingdom: "Plantae",
+        facets: ["family", "decade"],
+        facetLimit: 3,
+      }),
+    )
+    await take("occurrences for one taxon, with facets", "T_occurrences", () =>
+      fetchSpeciesOccurrencesPage(plantGuid, {
+        pageSize: 5,
+        facets: ["year", "stateProvince"],
+        facetLimit: 3,
+      }),
+    )
+    await take("occurrence facets (several fields)", "T_occurrenceFacets", () =>
+      getAlaOccurrenceFacets({
+        facets: ["family", "decade", "basisOfRecord"],
+        lat: LAT,
+        lng: LNG,
+        radius: 2,
+        kingdom: "Plantae",
+        facetLimit: 3,
+      }),
     )
 
     // Compare each sample with its type.

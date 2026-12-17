@@ -14,12 +14,12 @@ export interface Occurrence {
   dataHubUid?: string[]
   dataHub?: string[]
   institutionUid?: string
-  raw_institutionCode: string
+  raw_institutionCode?: string
   institutionName?: string
   raw_collectionCode?: string
   collectionUid?: string
   collectionName?: string
-  raw_catalogNumber: string
+  raw_catalogNumber?: string
   taxonConceptID: string
   /** Start of the event, in milliseconds since 1970. */
   eventDate?: number
@@ -114,7 +114,14 @@ export interface FacetResult {
 export interface FacetField {
   fieldName: string
   fieldResult: FacetResult[]
-  count: number
+  /**
+   * Not reliable, so don't use it to decide when to stop paging a facet. The
+   * facets service (`getAlaOccurrenceFacets`, species by area) sends it, but
+   * with several facets in one request it copies the first facet's count of
+   * distinct values onto every facet. The occurrence search sends no `count`
+   * in its `facetResults` at all.
+   */
+  count?: number
 }
 
 export interface ActiveFacet {
