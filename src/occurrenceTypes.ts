@@ -10,26 +10,26 @@ export interface ImageMetadata {
  */
 export interface Occurrence {
   uuid: string
-  occurrenceID: string
+  occurrenceID?: string
   dataHubUid?: string[]
   dataHub?: string[]
   institutionUid?: string
   raw_institutionCode: string
   institutionName?: string
-  raw_collectionCode: string
+  raw_collectionCode?: string
   collectionUid?: string
   collectionName?: string
   raw_catalogNumber: string
   taxonConceptID: string
   /** Start of the event, in milliseconds since 1970. */
-  eventDate: number
+  eventDate?: number
   /** End of the event, in milliseconds since 1970. */
   eventDateEnd?: number
   scientificName: string
   vernacularName: string
   taxonRank: string
   taxonRankID: number
-  raw_countryCode: string
+  raw_countryCode?: string
   country: string
   kingdom: string
   phylum: string
@@ -55,7 +55,7 @@ export interface Occurrence {
   coordinateUncertaintyInMeters?: number
   geospatialKosher?: string
   year?: number
-  month: string
+  month?: string
   basisOfRecord: string
   typeStatus?: string[]
   raw_locationRemarks?: string
@@ -75,19 +75,20 @@ export interface Occurrence {
   collector?: string[]
   collectors: string[]
   raw_scientificName: string
-  raw_basisOfRecord: string
+  raw_basisOfRecord?: string
   raw_typeStatus?: string
   raw_vernacularName?: string
   multimedia?: string[]
   license: string
-  identificationVerificationStatus: "verified" | "needs_id" | (string & {})
+  /** Free text or a code, e.g. "verified", "needs_id" or "2". */
+  identificationVerificationStatus?: string
   countryConservation?: string
   stateConservation?: string
   countryInvasive?: string
   stateInvasive?: string
   sensitive?: string
   recordNumber?: string
-  references: string
+  references?: string
   rights?: string
   gridReference?: string
   imageMetadata?: ImageMetadata[]

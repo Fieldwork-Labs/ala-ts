@@ -1,8 +1,8 @@
-# ala-ts
+# @fieldworklabs/ala-ts
 
 A TypeScript client for the [Atlas of Living Australia](https://www.ala.org.au/) (ALA) APIs, with optional React hooks built on TanStack Query.
 
-> **Status: not released yet.** This repo is being set up. The code comes from Fieldbook and is moving here in stages. Nothing is on npm yet, and the npm package name is not settled.
+> **Status: not released yet.** The code has moved here from Fieldbook and is at 0.x, so the API can still change between minor versions. Nothing is on npm yet.
 
 ## What it covers
 
@@ -24,34 +24,98 @@ One package with two entry points:
 
 | Import | What it holds | Needs |
 | --- | --- | --- |
-| `ala-ts` | Framework-free fetch functions, parsers, types and query keys. Also batching of long GUID and name lists, paging maths for occurrence searches and ALA's 5,000-record cap. | Nothing beyond `fetch` |
-| `ala-ts/react` | Thin hooks over the core: query keys, infinite queries, merged batch queries and cache defaults. | `react` and `@tanstack/react-query`, both optional peer dependencies |
+| `@fieldworklabs/ala-ts` | Framework-free fetch functions, parsers, types and query keys. Also batching of long GUID and name lists, paging maths for occurrence searches and ALA's 5,000-record cap. | Nothing beyond `fetch` |
+| `@fieldworklabs/ala-ts/react` | Thin hooks over the core: query keys, infinite queries, merged batch queries and cache defaults. | `react` and `@tanstack/react-query`, both optional peer dependencies |
 
 If you only use the core functions, you never install React or TanStack Query.
 
-## Planned API
+## Usage
 
-The shape below is the plan and will change before the first release.
+The package is ESM only and needs `fetch` (Node 20 or later, or any browser).
 
 ```ts
-import { configure, fetchSpeciesByArea, fetchSpeciesDetail } from "ala-ts"
-import { useSpeciesSearch, useSpeciesDetail } from "ala-ts/react"
+import {
+  configure,
+  fetchSpecies,
+  fetchSpeciesDetail,
+  getALASpeciesByLocation,
+} from "@fieldworklabs/ala-ts"
 
-// Image requests go through a proxy that you host.
+// Optional: send image requests through a proxy that you host.
+// Without it, image URLs point at images.ala.org.au directly.
 configure({ imageProxyUrl: "https://example.com/ala-image" })
 
-const detail = await fetchSpeciesDetail(guid, { signal })
+const controller = new AbortController()
+const results = await fetchSpecies("Eucalyptus marg", {
+  kingdom: "Plantae",
+  limit: 10,
+  signal: controller.signal,
+})
+const first = results[0]
+const detail = first ? await fetchSpeciesDetail(first.guid) : null
+
+// Species recorded within 5 km of a point, with record counts.
+const species = await getALASpeciesByLocation({
+  lat: -31.95,
+  lng: 115.86,
+  radius: 5,
+  kingdom: "Plantae",
+})
 ```
 
-Every function takes an `AbortSignal`. Every query that can return more than one taxon takes a `kingdom`, so plants and animals can be filtered apart. Occurrence searches drop absence, fossil and cultivated or captive records by default and name the data quality profile they use.
+With React and TanStack Query, render the hooks under your own `QueryClientProvider`:
 
-## Types and the live contract test
+```tsx
+import { useALASpeciesSearch, useALASpeciesDetail } from "@fieldworklabs/ala-ts/react"
 
-The published types are only useful if they match what ALA really returns. As well as unit tests against recorded responses, a scheduled GitHub Actions job will check the types against the live API every week. It will make a few small read-only requests to each endpoint and compare every response with its type. A missing or changed field fails the job and opens or updates an issue. The job will be kept out of PR checks, so an ALA outage never blocks a merge.
+function SpeciesPicker({ term }: { term: string }) {
+  const { data = [], isLoading } = useALASpeciesSearch(term, { kingdom: "Animalia" })
+  // ...
+}
+```
+
+Every fetch function takes an `AbortSignal`, and the hooks pass TanStack Query's own. Every query that can return more than one taxon takes a `kingdom` ("Plantae" or "Animalia"). `alaQueryKeys` holds the query key for each function, if you cache results yourself.
+
+### Occurrence filters and data profiles
+
+Occurrence searches and species-by-area facets always leave out absence, fossil, cultivated, captive and managed records (`ALA_OCCURRENCE_FILTERS`), and always name the ALA data quality profile they use:
+
+- occurrence searches use `ALA`, ALA's general profile and its default
+- species by area uses `CSDM`, which also drops records from before 1970
+
+`withAlaOccurrenceDefaults` applies the same filters and a profile to your own queries.
+
+## Types and the live type check
+
+The types are only useful if they match what ALA really returns. As well as unit tests against recorded responses, the "ALA live types" workflow checks them against the live API every Monday (UTC) and can be run by hand. It makes a few small read-only requests to each endpoint and compares each response with the type its function declares. A required field that ALA leaves out, a null the type doesn't allow or a value of the wrong kind fails the run and opens an issue, or comments on the open one. The workflow never runs on pull requests, so an ALA outage can't block a merge.
+
+Run it locally with `pnpm test:contract`; it writes a report and the raw samples to `contract/out/`.
 
 ## Using ALA data
 
 This package calls ALA's public web services and ships no data. The records you fetch carry their own licences, mostly Creative Commons with attribution. Cite ALA and each record's data provider as their terms ask. See the terms of use on the ALA website.
+
+## Roadmap
+
+Done in the move from Fieldbook:
+
+- core client: species search, bulk search by GUID and by name, bulk lookup, species detail, name and common-name matching, occurrence search, occurrences by area, species by area, state conservation lists, images
+- shared occurrence filters and named data profiles
+- types corrected against live ALA responses
+- React hooks under `/react`, with React and TanStack Query as optional peers
+- package setup: exports map, types, ESM only, dist-only files list, 0.x version
+- unit tests and the weekly live type check
+
+Still to build, in order:
+
+1. Release tooling: publint and are-the-types-wrong in CI, Changesets, and a release workflow with npm trusted publishing and provenance.
+2. First release, once trusted publishing is linked on npm.
+3. Cleanups that change the API, while it's still 0.x:
+   - escape user input in Solr queries
+   - a typed `AlaApiError` in place of plain errors and silent nulls
+   - one bulk species search in place of the GUID and name versions
+   - tidier names, a required `kingdom` where it now defaults to "Plantae", and options objects in place of positional arguments
+4. Switch Fieldbook and Nasti over to the package.
 
 ## Development
 
@@ -60,8 +124,9 @@ Needs Node 20 or later (22 in CI) and pnpm.
 ```sh
 pnpm install
 pnpm typecheck
-pnpm test
+pnpm test             # unit tests, no network
 pnpm build
+pnpm test:contract    # live ALA requests
 ```
 
 ## Licence
