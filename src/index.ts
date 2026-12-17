@@ -4,7 +4,6 @@
  */
 export * from "./http.js"
 export * from "./kingdom.js"
-export * from "./chunk.js"
 export * from "./occurrenceDefaults.js"
 export * from "./occurrenceTypes.js"
 export * from "./occurrences.js"

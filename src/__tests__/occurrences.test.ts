@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import {
   fetchSpeciesOccurrencesPage,
+  getAlaOccurrencesByLocation,
   getNextOccurrencesStart,
+  getOccurrencePageSize,
 } from "../occurrences.js"
 
 afterEach(() => vi.restoreAllMocks())
@@ -48,5 +50,35 @@ describe("fetchSpeciesOccurrencesPage", () => {
       ]),
     )
     expect(page.occurrences.map((o) => o.uuid)).toEqual(["a"])
+  })
+})
+
+describe("getOccurrencePageSize", () => {
+  it("shortens the page that would run past maxResults", () => {
+    expect(getOccurrencePageSize(0, 10)).toBe(10)
+    expect(getOccurrencePageSize(100, 125)).toBe(25)
+    expect(getOccurrencePageSize(0)).toBe(100)
+    expect(getOccurrencePageSize(125, 125)).toBe(0)
+  })
+})
+
+describe("getAlaOccurrencesByLocation", () => {
+  const emptyPage = { startIndex: 0, pageSize: 10, totalRecords: 0, occurrences: [] }
+
+  it("asks for no more records than maxResults allows", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json(emptyPage))
+    await getAlaOccurrencesByLocation({ lat: -31.9, lng: 115.8, maxResults: 10 })
+    const url = new URL(String(fetchMock.mock.calls[0]![0]))
+    expect(url.searchParams.get("pageSize")).toBe("10")
+  })
+
+  it("refuses a page that starts at maxResults", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+    await expect(
+      getAlaOccurrencesByLocation({ lat: -31.9, lng: 115.8, maxResults: 100, pageParam: 100 }),
+    ).rejects.toBeInstanceOf(RangeError)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

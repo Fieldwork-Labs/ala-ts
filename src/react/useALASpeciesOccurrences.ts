@@ -3,6 +3,7 @@ import { useCallback, useMemo } from "react"
 import {
   fetchSpeciesOccurrencesPage,
   getNextOccurrencesStart,
+  getOccurrencePageSize,
 } from "../occurrences.js"
 import type { Occurrence } from "../occurrenceTypes.js"
 import { alaQueryKeys } from "../queryKeys.js"
@@ -19,7 +20,12 @@ export const useALASpeciesOccurrences = (
     queryKey: alaQueryKeys.speciesOccurrences(guid, maxResults),
     queryFn: ({ pageParam, signal }) =>
       guid
-        ? fetchSpeciesOccurrencesPage(guid, { start: pageParam, signal })
+        ? fetchSpeciesOccurrencesPage(guid, {
+            start: pageParam,
+            // The last page is shortened so no more than maxResults load.
+            pageSize: getOccurrencePageSize(pageParam, maxResults),
+            signal,
+          })
         : null,
     getNextPageParam: (page) =>
       page ? getNextOccurrencesStart(page, maxResults) : undefined,

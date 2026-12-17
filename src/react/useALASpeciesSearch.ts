@@ -9,7 +9,8 @@ export type UseALASpeciesSearchOptions = Omit<SpeciesSearchOptions, "signal"> &
 
 /**
  * Searches species by name prefix. Keeps the previous results visible while
- * a new term loads, but never across a kingdom or conservation filter change.
+ * a new term loads, but never across a kingdom, conservation filter or state
+ * change.
  */
 export const useALASpeciesSearch = (
   searchTerm: string,
@@ -19,7 +20,7 @@ export const useALASpeciesSearch = (
     limit,
     kingdom = "Plantae",
     conservationSpeciesOnly = false,
-    state,
+    state = "WA",
     enabled = true,
     staleTime = DEFAULT_STALE_TIME,
     retry = 2,
@@ -32,6 +33,7 @@ export const useALASpeciesSearch = (
     conservationSpeciesOnly,
     limit,
     kingdom,
+    state,
   )
 
   const queryResults = useQuery({
@@ -58,7 +60,11 @@ export const useALASpeciesSearch = (
       if (!previousKey) return undefined
       const sameKingdom = previousKey[4] === kingdom
       const sameConservationFilter = previousKey[2] === conservationSpeciesOnly
-      return sameKingdom && sameConservationFilter ? previous : undefined
+      // Keys of conservation-only searches outside WA end with the state.
+      const sameState = previousKey[5] === queryKey[5]
+      return sameKingdom && sameConservationFilter && sameState
+        ? previous
+        : undefined
     },
   })
 
@@ -66,7 +72,7 @@ export const useALASpeciesSearch = (
     () => queryClient.invalidateQueries({ queryKey }),
     // queryKey is rebuilt each render; its parts are the real dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [queryClient, searchTerm, conservationSpeciesOnly, limit, kingdom],
+    [queryClient, searchTerm, conservationSpeciesOnly, limit, kingdom, state],
   )
 
   return { ...queryResults, invalidate }
