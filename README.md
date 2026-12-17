@@ -27,7 +27,7 @@
 
 **ala-ts** is a typed client for the [Atlas of Living Australia](https://www.ala.org.au/) (ALA) web services: species search, name matching, species pages, occurrence records, species lists for an area, state conservation lists and images. It's for anyone building on Australian biodiversity data in TypeScript, from a quick script in Node to a React app for field surveys.
 
-It was built for [Fieldbook](https://fieldbook.xyz), a flora and vegetation survey app, and is kept by [Fieldwork Labs](https://github.com/Fieldwork-Labs). This package is not an official ALA project and Fieldwork Labs is not affiliated with ALA.
+It was built for [Fieldbook](https://fieldbook.xyz), a flora and vegetation survey app, and is kept by [Fieldwork Labs](https://fieldworklabs.xyz). This package is not an official ALA project and Fieldwork Labs is not affiliated with ALA.
 
 > [!NOTE]
 > **Early days.** The package is at 0.x, so the API can still change between minor versions.
