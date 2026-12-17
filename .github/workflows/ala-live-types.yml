@@ -11,8 +11,6 @@ on:
     # Mondays 22:00 UTC, Tuesday 06:00 in Perth.
     - cron: "0 22 * * 1"
   workflow_dispatch:
-  push:
-    branches: [feat/move-ala-code]
 
 permissions:
   contents: read
