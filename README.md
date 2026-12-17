@@ -118,7 +118,7 @@ Done in the move from Fieldbook:
 Still to build, in order:
 
 1. Release tooling: publint and are-the-types-wrong in CI, Changesets, and a release workflow with npm trusted publishing and provenance.
-2. First release, once trusted publishing is linked on npm.
+2. First release, once the repo is public and trusted publishing is linked on npm (see Releasing).
 3. Cleanups that change the API, while it's still 0.x:
    - escape user input in Solr queries
    - a typed `AlaApiError` in place of plain errors and silent nulls
@@ -136,6 +136,46 @@ pnpm typecheck
 pnpm test             # unit tests, no network
 pnpm build
 pnpm test:contract    # live ALA requests
+```
+
+## Releasing
+
+Versions are managed with [Changesets](https://github.com/changesets/changesets). Add one to any PR that changes what users get:
+
+```sh
+pnpm changeset
+```
+
+On main, the Release workflow keeps a "Version packages" PR up to date with the pending changesets. Merging it bumps the version and changelog, and the next run publishes to npm with trusted publishing and provenance, and tags it. No npm token is stored in the repo. The workflow only releases from main, even when it's started by hand on another branch.
+
+Two GitHub settings matter here:
+
+- Changesets can only open the "Version packages" PR if Settings > Actions > General > Workflow permissions has **Allow GitHub Actions to create and approve pull requests** turned on.
+- The workflow opens that PR with the built-in `GITHUB_TOKEN`, so its CI runs wait for a maintainer to approve them (**Approve workflows to run** on the PR) before the required checks can finish.
+
+Nothing is published while `package.json` has `"private": true`. Before the first release:
+
+1. Make the GitHub repo public, since npm can't attach provenance from a private repo.
+2. On npmjs.com, add a trusted publisher for `@fieldworklabs/ala-ts`: GitHub Actions, repo `Fieldwork-Labs/ala-ts`, workflow `release.yml`, and tick **Allow npm publish**, because the workflow runs `npm publish` directly (new configurations only allow staged publishes by default). A new trusted publisher expires if it isn't used for a publish within 2 days, so do this just before step 3.
+3. Bump the version to 0.1.0 and remove `"private": true`: merge the "Version packages" PR, then a PR that removes `"private": true` from `package.json`. The Release run on main after that publishes 0.1.0 and tags it `v0.1.0`.
+4. Only if npm wouldn't add a trusted publisher in step 2 because the package doesn't exist yet: the Release run after step 3 fails at the publish step, which is expected. Then:
+   1. Publish 0.1.0 once by hand from a clean checkout of main at that commit: `pnpm install --frozen-lockfile && pnpm build && npm publish --access public`.
+   2. Wait until `npm view @fieldworklabs/ala-ts@0.1.0 version` prints `0.1.0`, then run the Release workflow on main from the Actions tab. It tags that commit `v0.1.0`.
+   3. Leave the trusted publisher until the next version is ready. Add it as in step 2 shortly before you merge that version's "Version packages" PR, because it expires if no publish uses it within 2 days, and the tagging run above doesn't use it.
+
+### Recovering a missing or wrong tag
+
+Every Release run on main, whether changesets are pending or not, checks each version on npm and tags any version that has no tag yet, on the commit npm recorded for it (`npm view @fieldworklabs/ala-ts@<version> gitHead`). So a failed tag push is fixed by the next run on main, or by starting one by hand from the Actions tab once the version shows on npm.
+
+Two cases need a person:
+
+- **A tag points to the wrong commit.** The run fails and names both commits. Move the tag to the commit npm recorded.
+- **npm has no `gitHead` for a version.** The run warns and skips it. Find the commit it was published from: for a version the workflow published, that's the commit of the Release run that published it, also shown as the source commit in the provenance on its npm page. For a version published by hand, it's the commit you published from.
+
+```sh
+sha=$(npm view @fieldworklabs/ala-ts@0.1.0 gitHead)   # or the commit you found
+git tag v0.1.0 "$sha"         # add -f to move a wrong tag
+git push origin v0.1.0        # add --force to move a wrong tag
 ```
 
 ## Licence
