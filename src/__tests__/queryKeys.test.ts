@@ -1,4 +1,9 @@
 import { describe, expect, it } from "vitest"
+import type {
+  OccurrenceFacetsOptions,
+  SpeciesByLocationOptions,
+  SpeciesOccurrencesPageOptions,
+} from "../index.js"
 import { alaQueryKeys } from "../queryKeys.js"
 
 describe("alaQueryKeys occurrence keys", () => {
@@ -51,5 +56,76 @@ describe("alaQueryKeys occurrence keys", () => {
       qualityProfile: "ALA",
     })
     expect(new Set([plain, filtered, profiled].map((k) => JSON.stringify(k))).size).toBe(3)
+  })
+
+  it("keeps the original key types for calls that use none of the options", () => {
+    // These are compile-time checks: `pnpm typecheck` fails if the key types
+    // widen to a union of tuple lengths.
+    const occurrences: readonly [
+      "alaOccurrences",
+      "bySpecies",
+      string | null | undefined,
+      number | undefined,
+    ] = alaQueryKeys.speciesOccurrences("guid", 100)
+    const byLocation: readonly [
+      "alaSpecies",
+      "byLocation",
+      string | undefined,
+      number | undefined,
+      number | undefined,
+      number,
+      "Plantae" | "Animalia",
+      boolean,
+      number,
+    ] = alaQueryKeys.speciesByLocation({
+      wkt: "POINT(1 2)",
+      radius: 50,
+      kingdom: "Plantae",
+      conservationListed: false,
+      maxResults: 5000,
+    })
+    expect(occurrences).toHaveLength(4)
+    expect(byLocation).toHaveLength(9)
+  })
+
+  it("takes the core option types, and leaves the signal and paging out of the key", () => {
+    const facetOptions: OccurrenceFacetsOptions = {
+      facets: ["family"],
+      signal: new AbortController().signal,
+    }
+    expect(alaQueryKeys.occurrenceFacets(facetOptions)).toEqual([
+      "alaOccurrenceFacets",
+      { facets: ["family"] },
+    ])
+
+    const pageOptions: SpeciesOccurrencesPageOptions = {
+      sort: "year",
+      start: 100,
+      pageSize: 50,
+      signal: new AbortController().signal,
+    }
+    expect(alaQueryKeys.speciesOccurrences("g1", 500, pageOptions)).toEqual([
+      "alaOccurrences",
+      "bySpecies",
+      "g1",
+      500,
+      { sort: "year" },
+    ])
+    // A key with only paging left over is the plain key.
+    expect(
+      alaQueryKeys.speciesOccurrences("g1", 500, { start: 100 } as SpeciesOccurrencesPageOptions),
+    ).toHaveLength(4)
+
+    const byLocationOptions = {
+      wkt: "POINT(1 2)",
+      radius: 50,
+      kingdom: "Plantae",
+      conservationListed: false,
+      maxResults: 5000,
+      qualityProfile: "ALA",
+    } satisfies SpeciesByLocationOptions
+    expect(alaQueryKeys.speciesByLocation(byLocationOptions).at(-1)).toEqual({
+      qualityProfile: "ALA",
+    })
   })
 })

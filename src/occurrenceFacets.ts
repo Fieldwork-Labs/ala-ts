@@ -41,8 +41,11 @@ export interface OccurrenceFacetsOptions
  * records further with `kingdom`, `q`, `filters` and `fq`.
  *
  * Returns one entry per facet, in the order ALA returns them, each with its
- * values. Page through a facet with `facetLimit` and `facetOffset`. Returns
- * an empty list, without a request, when `facets` is empty.
+ * values. Page through a facet with `facetLimit` and `facetOffset`; stop when
+ * a page comes back short, not by `FacetField.count`, which is unreliable
+ * with several facets. ALA's "Not supplied" entry can be cut off by
+ * `facetLimit` here. Returns an empty list, without a request, when `facets`
+ * is empty.
  */
 export const getAlaOccurrenceFacets = async ({
   facets,
@@ -94,7 +97,9 @@ export const getFacetResults = (
 
 /**
  * Whether a facet value is ALA's "Not supplied" entry: the matching records
- * that have no value for the field. Its `fq` finds those records.
+ * that have no value for the field. Its `fq` is `-<field>:*`, which finds
+ * those records. The check reads the `fq`, not the label or `i18nCode`,
+ * because a real value can look like either, e.g. a value of "novalue".
  */
 export const isMissingFacetValue = (result: FacetResult): boolean =>
-  result.i18nCode.endsWith(".novalue")
+  /^-[^:]+:\*$/.test(result.fq)

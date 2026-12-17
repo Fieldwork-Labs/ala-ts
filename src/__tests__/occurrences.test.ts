@@ -127,6 +127,16 @@ describe("getAlaOccurrencesByLocation", () => {
       expect(url.searchParams.has(name)).toBe(false)
   })
 
+  it("searches around a point with a latitude or longitude of 0", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json(emptyPage))
+    await getAlaOccurrencesByLocation({ lat: 0, lng: 142, radius: 1500 })
+    const url = new URL(String(fetchMock.mock.calls[0]![0]))
+    expect(url.searchParams.get("lat")).toBe("0")
+    expect(url.searchParams.get("lon")).toBe("142")
+  })
+
   it("returns null, without a request, when there is neither a wkt nor a point", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch")
     await expect(getAlaOccurrencesByLocation({ lat: -31.9 })).resolves.toBeNull()

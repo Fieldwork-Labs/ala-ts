@@ -198,8 +198,10 @@ export interface OccurrenceSortOptions {
  * records for each value of a field, e.g. records per family.
  *
  * ALA adds a "Not supplied" entry to a facet when some matching records have
- * no value for it. It comes on top of `facetLimit`; see
- * `isMissingFacetValue`.
+ * no value for it; see `isMissingFacetValue`. On an occurrence search it
+ * comes on top of `facetLimit`. On the facets service
+ * (`getAlaOccurrenceFacets`) it can be left out when `facetLimit` cuts the
+ * list short, so its absence doesn't mean every record has a value.
  */
 export interface OccurrenceFacetOptions {
   /** Fields to count. */

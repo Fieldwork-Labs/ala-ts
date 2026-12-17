@@ -200,12 +200,13 @@ const facets = await getAlaOccurrenceFacets({
 })
 
 for (const family of getFacetResults(facets, "family")) {
-  // ALA adds a "Not supplied" entry for records with no family.
+  // ALA may add a "Not supplied" entry for records with no family. This
+  // service can leave it out when `facetLimit` cuts the list short.
   if (!isMissingFacetValue(family)) console.log(family.label, family.count)
 }
 ```
 
-Facet fields are ALA's names, such as `family`, `stateProvince`, `year`, `basisOfRecord` and `cl1048` (IBRA regions); `OccurrenceFacetField` lists the ones ALA documents, and any other indexed field works too. ALA returns 30 values per facet unless you set `facetLimit`, to at most 5,000. Page further with `facetOffset`. `facetPrefix` keeps only values that start with some text, which suits an autocomplete over `species` or `scientificName`.
+Facet fields are ALA's names, such as `family`, `stateProvince`, `year`, `basisOfRecord` and `cl1048` (IBRA regions); `OccurrenceFacetField` lists the ones ALA documents, and any other indexed field works too. ALA returns 30 values per facet unless you set `facetLimit`, to at most 5,000. Page further with `facetOffset`, and stop when a page comes back short: `FacetField.count` is unreliable when a request names several facets, and the occurrence search leaves it out. `facetPrefix` keeps only values that start with some text, which suits an autocomplete over `species` or `scientificName`.
 
 ## The live type check
 

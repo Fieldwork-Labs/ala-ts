@@ -148,4 +148,18 @@ describe("isMissingFacetValue", () => {
     expect(isMissingFacetValue(named!)).toBe(false)
     expect(isMissingFacetValue(missing!)).toBe(true)
   })
+
+  it("does not take a real value that looks like the missing entry for it", () => {
+    // ALA's i18nCode is `${field}.${value}`, so these end in ".novalue" too.
+    for (const value of ["novalue", "foo.novalue"]) {
+      expect(
+        isMissingFacetValue({
+          label: value,
+          i18nCode: `family.${value}`,
+          count: 2,
+          fq: `family:"${value}"`,
+        }),
+      ).toBe(false)
+    }
+  })
 })

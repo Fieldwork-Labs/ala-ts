@@ -114,7 +114,14 @@ export interface FacetResult {
 export interface FacetField {
   fieldName: string
   fieldResult: FacetResult[]
-  count: number
+  /**
+   * Not reliable, so don't use it to decide when to stop paging a facet. The
+   * facets service (`getAlaOccurrenceFacets`, species by area) sends it, but
+   * with several facets in one request it copies the first facet's count of
+   * distinct values onto every facet. The occurrence search sends no `count`
+   * in its `facetResults` at all.
+   */
+  count?: number
 }
 
 export interface ActiveFacet {

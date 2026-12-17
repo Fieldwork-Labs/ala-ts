@@ -7,6 +7,7 @@ import {
 import {
   applyOccurrenceArea,
   applyOccurrenceQueryOptions,
+  hasOccurrenceArea,
   type OccurrenceAreaOptions,
   type OccurrenceFacetOptions,
   type OccurrenceFilterOptions,
@@ -138,7 +139,7 @@ export const getAlaOccurrencesByLocation = async <
   if (maxResults > MAX_OCCURRENCE_RESULTS)
     throw new Error("Max results exceeded")
 
-  if (!wkt && (!lat || !lng)) return null
+  if (!hasOccurrenceArea({ wkt, lat, lng })) return null
   if (pageParam >= maxResults)
     throw new RangeError(
       `pageParam ${pageParam} is at or past maxResults ${maxResults}`,

@@ -13,6 +13,7 @@ import type {
   fetchSpeciesChunk,
   fetchSpeciesChunkByName,
   fetchSpeciesDetail,
+  getAlaOccurrenceFacets,
   getAlaOccurrencesByLocation,
   getSpeciesImages,
   getSpeciesLookup,
@@ -34,6 +35,9 @@ export type T_stateConservation = Awaited<
   ReturnType<typeof fetchALAStateConservationSpecies>
 >
 export type T_speciesByLocationFacets = FacetField[]
+export type T_occurrenceFacets = Awaited<
+  ReturnType<typeof getAlaOccurrenceFacets>
+>
 export type T_occurrencesByArea = NonNullable<
   Awaited<ReturnType<typeof getAlaOccurrencesByLocation>>
 >
