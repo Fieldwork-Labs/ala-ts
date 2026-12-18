@@ -5,6 +5,11 @@
  */
 import type {
   AlaCommonNameMatch,
+  AlaIntersectResult,
+  AlaNameUsageMatch,
+  AlaSpatialField,
+  AlaSpeciesListItem,
+  AlaSpeciesListsPage,
   FacetField,
   OccurrencesQueryResponse,
   fetchALAStateConservationSpecies,
@@ -42,3 +47,9 @@ export type T_occurrencesByArea = NonNullable<
   Awaited<ReturnType<typeof getAlaOccurrencesByLocation>>
 >
 export type T_occurrences = OccurrencesQueryResponse
+export type T_pointIntersect = AlaIntersectResult[]
+export type T_spatialFieldSearch = AlaSpatialField[]
+export type T_scientificNameMatch = AlaNameUsageMatch
+export type T_scientificNameMatches = (AlaNameUsageMatch | null)[]
+export type T_speciesLists = AlaSpeciesListsPage
+export type T_speciesListItems = AlaSpeciesListItem[]

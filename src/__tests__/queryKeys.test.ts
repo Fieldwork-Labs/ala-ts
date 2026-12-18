@@ -154,3 +154,40 @@ describe("alaQueryKeys occurrence keys", () => {
     expect([occurrencesLength, byLocationLength]).toEqual([4, 9])
   })
 })
+
+describe("alaQueryKeys for spatial, name match and species list keys", () => {
+  it("keeps a signal out of the species list keys", () => {
+    const signal = new AbortController().signal
+    const options = { region: "WA", signal } as { region: string }
+    expect(alaQueryKeys.speciesLists(options)).toEqual([
+      "alaSpeciesLists",
+      { region: "WA" },
+    ])
+    expect(alaQueryKeys.speciesListItems(["dr1"], { page: 2, signal } as { page: number })).toEqual([
+      "alaSpeciesListItems",
+      ["dr1"],
+      { page: 2 },
+    ])
+  })
+
+  it("tells name matches apart by kingdom and looseness", () => {
+    const plain = alaQueryKeys.scientificNameMatch("Acacia", "Plantae")
+    expect(plain).toEqual(["alaScientificNameMatch", "Acacia", "Plantae", false])
+    expect(alaQueryKeys.scientificNameMatch("Acacia", "Plantae", true)).not.toEqual(plain)
+    expect(alaQueryKeys.scientificNameMatches(["Acacia"], undefined)).toEqual([
+      "alaScientificNameMatches",
+      ["Acacia"],
+      undefined,
+      false,
+    ])
+  })
+
+  it("keys a point intersect by its fields and point", () => {
+    expect(alaQueryKeys.pointIntersect(["cl22"], -31.9, 115.8)).toEqual([
+      "alaPointIntersect",
+      ["cl22"],
+      -31.9,
+      115.8,
+    ])
+  })
+})

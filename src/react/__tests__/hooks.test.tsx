@@ -5,6 +5,14 @@ import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { useALAImage } from "../useALAImage.js"
 import { useALAOccurrenceFacets } from "../useALAOccurrenceFacets.js"
+import { useALAPointIntersect } from "../useALAPointIntersect.js"
+import { useALAScientificNameMatch } from "../useALAScientificNameMatch.js"
+import { useALAScientificNameMatches } from "../useALAScientificNameMatches.js"
+import { useALASpatialFieldSearch } from "../useALASpatialFieldSearch.js"
+import { useALASpeciesListEntries } from "../useALASpeciesListEntries.js"
+import { useALASpeciesListItems } from "../useALASpeciesListItems.js"
+import { useALASpeciesLists } from "../useALASpeciesLists.js"
+import { useALASpeciesListsForTaxon } from "../useALASpeciesListsForTaxon.js"
 import { useALASpeciesOccurrences } from "../useALASpeciesOccurrences.js"
 import { useALASpeciesSearch } from "../useALASpeciesSearch.js"
 
@@ -246,5 +254,149 @@ describe("useALAOccurrenceFacets", () => {
     expect(empty.result.current.fetchStatus).toBe("idle")
     expect(disabled.result.current.fetchStatus).toBe("idle")
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+const freshClient = () =>
+  new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+describe("useALAPointIntersect", () => {
+  it("intersects the point once it has one, passing the signal through", async () => {
+    const body = [{ field: "cl1049", value: "Perth" }]
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json(body))
+    const client = freshClient()
+
+    const { result, rerender } = renderHook(
+      ({ point }: { point: { lat: number; lng: number } | null }) =>
+        useALAPointIntersect(["cl1049"], point),
+      {
+        wrapper: wrapperFor(client),
+        initialProps: { point: null as { lat: number; lng: number } | null },
+      },
+    )
+    expect(result.current.fetchStatus).toBe("idle")
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    rerender({ point: { lat: -31.95, lng: 115.86 } })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toEqual(body)
+    expect(fetchMock.mock.calls[0]![1]?.signal).toBeInstanceOf(AbortSignal)
+  })
+})
+
+describe("useALASpatialFieldSearch", () => {
+  it("waits for a search term", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json([{ id: "cl22" }]))
+    const client = freshClient()
+    const blank = renderHook(() => useALASpatialFieldSearch("  "), {
+      wrapper: wrapperFor(client),
+    })
+    expect(blank.result.current.fetchStatus).toBe("idle")
+
+    const { result } = renderHook(() => useALASpatialFieldSearch("states"), {
+      wrapper: wrapperFor(client),
+    })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("useALAScientificNameMatch", () => {
+  it("matches a name with the kingdom, and waits for a blank one", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json({ success: true, taxonConceptID: "g" }))
+    const client = freshClient()
+
+    const blank = renderHook(() => useALAScientificNameMatch(" "), {
+      wrapper: wrapperFor(client),
+    })
+    expect(blank.result.current.fetchStatus).toBe("idle")
+
+    const { result } = renderHook(
+      () => useALAScientificNameMatch("Banksia grandis", { kingdom: "Plantae" }),
+      { wrapper: wrapperFor(client) },
+    )
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data?.taxonConceptID).toBe("g")
+    expect(JSON.parse(String(fetchMock.mock.calls[0]![1]?.body))).toEqual({
+      scientificName: "Banksia grandis",
+      kingdom: "Plantae",
+    })
+  })
+})
+
+describe("useALAScientificNameMatches", () => {
+  it("matches a list in one request", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () =>
+        Response.json([{ success: true }, { success: false }]),
+      )
+    const { result } = renderHook(
+      () => useALAScientificNameMatches(["Banksia grandis", "Banksia typo"]),
+      { wrapper: wrapperFor(freshClient()) },
+    )
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toHaveLength(2)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("species list hooks", () => {
+  it("useALASpeciesLists searches lists with its filters", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json({ lists: [], listCount: 0 }))
+    const { result } = renderHook(
+      () => useALASpeciesLists({ listType: "CONSERVATION_LIST", region: "VIC" }),
+      { wrapper: wrapperFor(freshClient()) },
+    )
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    const url = new URL(String(fetchMock.mock.calls[0]![0]))
+    expect(url.searchParams.get("region")).toBe("VIC")
+    expect(url.searchParams.has("enabled")).toBe(false)
+  })
+
+  it("useALASpeciesListsForTaxon waits for a GUID", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+    const { result } = renderHook(() => useALASpeciesListsForTaxon(null), {
+      wrapper: wrapperFor(freshClient()),
+    })
+    expect(result.current.fetchStatus).toBe("idle")
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("useALASpeciesListItems reads a list's items", async () => {
+    const items = [{ id: "1", speciesListID: "dr1", suppliedName: "a" }]
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(items))
+    const { result } = renderHook(
+      () => useALASpeciesListItems(["dr1"], { pageSize: 50 }),
+      { wrapper: wrapperFor(freshClient()) },
+    )
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toEqual(items)
+  })
+
+  it("useALASpeciesListEntries waits for lists and taxa", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json([]))
+    const client = freshClient()
+    const none = renderHook(() => useALASpeciesListEntries(["dr1"], []), {
+      wrapper: wrapperFor(client),
+    })
+    expect(none.result.current.fetchStatus).toBe("idle")
+
+    const { result } = renderHook(
+      () => useALASpeciesListEntries(["dr1"], ["g1"], { kingdom: "Plantae" }),
+      { wrapper: wrapperFor(client) },
+    )
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

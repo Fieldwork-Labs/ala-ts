@@ -1,6 +1,11 @@
 import type { AlaKingdom } from "./kingdom.js"
 import type { ImageFormat } from "./images.js"
 import type { OccurrenceFacetsOptions } from "./occurrenceFacets.js"
+import type { AlaNameSearch } from "./scientificNameMatch.js"
+import type {
+  SpeciesListItemsOptions,
+  SpeciesListsSearchOptions,
+} from "./speciesLists.js"
 import type { SpeciesOccurrencesPageOptions } from "./occurrences.js"
 import type { SpeciesByLocationOptions } from "./speciesByLocation.js"
 import type { AlaState } from "./speciesSearch.js"
@@ -199,6 +204,42 @@ export const alaQueryKeys = {
     guids: string[],
     kingdom: AlaKingdom | undefined,
   ) => ["alaStateConservationSpecies", state, guids, kingdom] as const,
+  pointIntersect: (fieldIds: readonly string[], lat: number, lng: number) =>
+    ["alaPointIntersect", fieldIds, lat, lng] as const,
+  spatialFieldSearch: (q: string) => ["alaSpatialFieldSearch", q] as const,
+  scientificNameMatch: (
+    search: string | AlaNameSearch,
+    kingdom: AlaKingdom | undefined,
+    loose = false,
+  ) => ["alaScientificNameMatch", search, kingdom, loose] as const,
+  scientificNameMatches: (
+    searches: ReadonlyArray<string | AlaNameSearch | null>,
+    kingdom: AlaKingdom | undefined,
+    loose = false,
+  ) => ["alaScientificNameMatches", searches, kingdom, loose] as const,
+  /** `options` are the query settings of `fetchAlaSpeciesLists`. */
+  speciesLists: (options: Omit<SpeciesListsSearchOptions, "signal">) => {
+    const { signal, ...settings } = options as SpeciesListsSearchOptions
+    return ["alaSpeciesLists", settings] as const
+  },
+  speciesListsForTaxon: (
+    guid: string | null | undefined,
+    page: number | undefined,
+    pageSize: number | undefined,
+  ) => ["alaSpeciesListsForTaxon", guid, page, pageSize] as const,
+  /** `options` are the query settings of `fetchAlaSpeciesListItems`. */
+  speciesListItems: (
+    listIds: readonly string[],
+    options: Omit<SpeciesListItemsOptions, "signal">,
+  ) => {
+    const { signal, ...settings } = options as SpeciesListItemsOptions
+    return ["alaSpeciesListItems", listIds, settings] as const
+  },
+  speciesListEntries: (
+    listIds: readonly string[],
+    guids: readonly string[],
+    kingdom: AlaKingdom | undefined,
+  ) => ["alaSpeciesListEntries", listIds, guids, kingdom] as const,
 }
 
 /** Older names for three of the keys, kept for existing callers. */

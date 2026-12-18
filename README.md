@@ -25,7 +25,7 @@
 
 ---
 
-**ala-ts** is a typed client for the [Atlas of Living Australia](https://www.ala.org.au/) (ALA) web services: species search, name matching, species pages, occurrence records, species lists for an area, state conservation lists and images. It's for anyone building on Australian biodiversity data in TypeScript, from a quick script in Node to a React app for field surveys.
+**ala-ts** is a typed client for the [Atlas of Living Australia](https://www.ala.org.au/) (ALA) web services: species search, name matching (including bulk checks of a species list), species pages, occurrence records, species lists for an area, ALA's species lists such as conservation and weed lists, spatial layer lookups for a point, and images. It's for anyone building on Australian biodiversity data in TypeScript, from a quick script in Node to a React app for field surveys.
 
 It was built for [Fieldbook](https://fieldbook.xyz), a flora and vegetation survey app, and is kept by [Fieldwork Labs](https://fieldworklabs.xyz). This package is not an official ALA project and Fieldwork Labs is not affiliated with ALA.
 
@@ -143,14 +143,60 @@ The image hooks (`useALAImage`, `useALAImages`, `useALASpeciesImage` and `getALA
 | Species page | `fetchSpeciesDetail` | `useALASpeciesDetail` |
 | Name matching (autocomplete) | `fetchNameMatches` | `useALANameMatching` |
 | Common name to taxon | `fetchCommonNameMatch` | `useALACommonNameMatch` |
+| Exact name match against the national taxonomy | `fetchScientificNameMatch` | `useALAScientificNameMatch` |
+| Bulk name matching, for checking a species list | `fetchScientificNameMatches` | `useALAScientificNameMatches` |
 | Species recorded in an area | `getALASpeciesByLocation` | `useALASpeciesByLocation` |
 | Occurrence records in an area | `getAlaOccurrencesByLocation` | |
 | Occurrence records for one taxon, paged | `fetchSpeciesOccurrencesPage` | `useALASpeciesOccurrences` |
 | Record counts by field (facets) | `getAlaOccurrenceFacets` | `useALAOccurrenceFacets` |
 | State conservation listings | `fetchALAStateConservationSpecies` | `useALAStateConservationSpecies` |
+| Find species lists (conservation, invasive, by region) | `fetchAlaSpeciesLists` | `useALASpeciesLists` |
+| Lists a taxon is on | `fetchAlaSpeciesListsForTaxon` | `useALASpeciesListsForTaxon` |
+| A list's items, paged | `fetchAlaSpeciesListItems` | `useALASpeciesListItems` |
+| Which of some taxa are on given lists | `fetchAlaSpeciesListEntries` | `useALASpeciesListEntries` |
+| Spatial layer values at a point (state, LGA, IBRA) | `fetchAlaPointIntersect` | `useALAPointIntersect` |
+| Find spatial layer IDs | `searchAlaSpatialFields` | `useALASpatialFieldSearch` |
 | Image URLs and a taxon's images | `getSpeciesImageUrl`, `getSpeciesImages` | `useALAImage`, `useALAImages`, `useALASpeciesImage` |
 
 `alaQueryKeys` holds the query key for each function, if you cache results yourself. `withAlaOccurrenceDefaults` applies the standard occurrence filters to your own Biocache queries. The exports carry TSDoc comments, so your editor shows the options as you type.
+
+### Site context, name checks and species lists
+
+```ts
+import {
+  ALA_SPATIAL_FIELDS,
+  fetchAlaPointIntersect,
+  fetchAlaSpeciesListEntries,
+  fetchAlaSpeciesLists,
+  fetchScientificNameMatches,
+  isAlaIntersectHit,
+  isAlaNameMatchFound,
+} from "@fieldworklabs/ala-ts"
+
+// Which state, LGA and IBRA subregion is this site in?
+const layers = await fetchAlaPointIntersect(
+  [ALA_SPATIAL_FIELDS.STATE, ALA_SPATIAL_FIELDS.LGA, ALA_SPATIAL_FIELDS.IBRA_SUBREGION],
+  { lat: -31.95, lng: 115.86 },
+)
+for (const layer of layers.filter(isAlaIntersectHit)) console.log(layer.layername, layer.value)
+
+// Check a field list against the national taxonomy, in order. Requests are
+// sent 100 names at a time.
+const matches = await fetchScientificNameMatches(
+  [{ scientificName: "Eucalyptus marginata" }, { scientificName: "Dryandra sessilis" }],
+  { kingdom: "Plantae" },
+)
+const guids = matches.flatMap((m) => (m && isAlaNameMatchFound(m) ? [m.taxonConceptID] : []))
+
+// Authoritative conservation lists, then which of these taxa are on the first one.
+const { lists } = await fetchAlaSpeciesLists({ listType: "CONSERVATION_LIST", isAuthoritative: true })
+const first = lists[0]
+const listed = first ? await fetchAlaSpeciesListEntries([first.dataResourceUid], guids) : []
+```
+
+Name matching uses ALA's exact matching by default; pass `loose: true` to also try common names and loose matches, as ALA's GET endpoints do. A name ALA can't match comes back as `{ success: false, issues: ["noMatch"] }`, not as an error. The point intersect returns an entry for every layer you ask for, with `value: ""` where the point falls outside the layer, which `isAlaIntersectHit` filters out.
+
+[docs/endpoint-coverage.md](./docs/endpoint-coverage.md) lists the ALA endpoints this package wraps and the ones that may come next.
 
 ### Occurrence filters and data profiles
 
@@ -228,7 +274,7 @@ This package calls ALA's public web services and ships no data. The records you 
 
 Built so far:
 
-- core client: species search, bulk search by GUID and by name, bulk lookup, species detail, name and common-name matching, occurrence search, occurrences by area, species by area, state conservation lists, images
+- core client: species search, bulk search by GUID and by name, bulk lookup, species detail, name and common-name matching, exact and bulk name matching, occurrence search, occurrences by area, species by area, state conservation lists, any ALA species list, spatial layer values at a point, images
 - shared occurrence filters and named data profiles
 - types corrected against live ALA responses
 - React hooks under `/react`, with React and TanStack Query as optional peers
