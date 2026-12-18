@@ -71,9 +71,9 @@ export interface Occurrence {
   image?: string
   images?: string[]
   spatiallyValid: boolean
-  recordedBy: string[]
+  recordedBy?: string[]
   collector?: string[]
-  collectors: string[]
+  collectors?: string[]
   raw_scientificName: string
   raw_basisOfRecord?: string
   raw_typeStatus?: string

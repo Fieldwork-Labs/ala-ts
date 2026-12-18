@@ -59,18 +59,25 @@ export interface AlaSpeciesList {
   originalFieldList?: string[] | null
   facetList?: string[] | null
   isVersioned?: boolean | null
+  /** Lists from the body that decides the status, such as a state agency. */
+  isAuthoritative?: boolean | null
+  isPrivate?: boolean | null
+  isInvasive?: boolean | null
+  isThreatened?: boolean | null
+  /** Shown on ALA's species pages. */
+  isBIE?: boolean | null
+  /** Used by ALA's sensitive data service to generalise locations. */
+  isSDS?: boolean | null
+  isBiosecurity?: boolean | null
   /**
-   * Lists from the body that decides the status, such as a state agency.
-   * ALA drops the `is` from these flags in its responses, though the search
-   * filters keep it (`isAuthoritative`).
+   * ALA also sends each flag without its `is` (December 2026). Prefer the
+   * `is` names above, which match the search filters.
    */
   authoritative?: boolean | null
   private?: boolean | null
   invasive?: boolean | null
   threatened?: boolean | null
-  /** Shown on ALA's species pages. */
   bie?: boolean | null
-  /** Used by ALA's sensitive data service to generalise locations. */
   sds?: boolean | null
   biosecurity?: boolean | null
   /** ALA sends this as null on public list searches. */

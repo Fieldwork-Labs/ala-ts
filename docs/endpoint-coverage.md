@@ -60,4 +60,4 @@ Ranked by value to people building on ALA data for field ecology: consultancies,
 
 ## Note on types
 
-The new types were written from ALA's service source code and then checked against live responses by running the "ALA live types" workflow by hand on the PR branch. That run found the gateway's 403 on intersect, and that species list responses drop the `is` from their flags (`authoritative`, `threatened` and so on) and give regions as full names.
+The new types were written from ALA's service source code and then checked against live responses by running the "ALA live types" workflow by hand on the PR branch. That run found the gateway's 403 on intersect, that species list responses send each flag twice (`isAuthoritative` and `authoritative`) and give regions as full names, and that occurrence records can leave out `recordedBy` and `collectors`.
