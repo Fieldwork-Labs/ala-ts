@@ -26,6 +26,7 @@ pnpm lint:package     # publint and are-the-types-wrong on the built package
 - `src/react/` holds the TanStack Query hooks, one file per hook. They call the core functions and add nothing ALA-specific of their own.
 - `src/queryKeys.ts` holds every query key, so the core and the hooks agree.
 - `contract/` is the live type check. It isn't shipped and the unit tests don't run it.
+- `plugins/ala-ts/` is the Claude Code plugin, and `.claude-plugin/marketplace.json` lists it. Its skill (`skills/ala-ts/SKILL.md` and `reference.md`) describes the public API, so update it in the same PR when you add, rename or change the defaults of an export. It isn't shipped to npm. `claude plugin validate .` checks the manifests.
 
 ## Guidelines
 

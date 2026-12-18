@@ -20,6 +20,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#api-at-a-glance">API</a> ·
   <a href="#the-live-type-check">Live type check</a> ·
+  <a href="#use-it-with-claude-code">Claude Code</a> ·
   <a href="#contributing">Contributing</a>
 </p>
 
@@ -214,6 +215,31 @@ The types are only useful if they match what ALA really returns. As well as unit
 
 Run it locally with `pnpm test:contract`; it writes a report and the raw samples to `contract/out/`.
 
+## Use it with Claude Code
+
+This repo is also a [Claude Code plugin marketplace](https://code.claude.com/docs/en/plugins/create-marketplace). Its `ala-ts` plugin adds a skill that teaches Claude Code to reach for this package, and use it correctly, when you ask for Australian species, occurrence or conservation data in TypeScript or React. The skill covers which function or hook fits which job, working examples, and the defaults that catch people out, such as the kingdom defaulting to plants and the 5,000-record cap.
+
+Install it from inside Claude Code:
+
+```text
+/plugin marketplace add Fieldwork-Labs/ala-ts
+/plugin install ala-ts@fieldworklabs
+```
+
+On Claude Code 2.1.275 or later, `/plugin install ala-ts --marketplace Fieldwork-Labs/ala-ts` does both in one step. From a shell, use `claude plugin marketplace add` and `claude plugin install` with the same arguments. If cloning fails because you have no GitHub SSH key, set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` and try again.
+
+The plugin has no version number, so `/plugin marketplace update fieldworklabs` picks up the skill as it stands on `main`.
+
+To use the skill without the plugin, copy its folder into a project's `.claude/skills/` (or `~/.claude/skills/` for every project):
+
+```sh
+git clone --depth 1 https://github.com/Fieldwork-Labs/ala-ts.git /tmp/ala-ts
+mkdir -p .claude/skills
+cp -r /tmp/ala-ts/plugins/ala-ts/skills/ala-ts .claude/skills/
+```
+
+The skill lives in [`plugins/ala-ts/skills/ala-ts`](./plugins/ala-ts/skills/ala-ts) and isn't part of the npm package.
+
 ## ALA resources
 
 - [ALA API documentation](https://docs.ala.org.au/): the endpoints this package wraps.
@@ -234,6 +260,7 @@ Built so far:
 - React hooks under `/react`, with React and TanStack Query as optional peers
 - package setup: exports map, types, ESM only, dist-only files list, 0.x version
 - unit tests and the weekly live type check
+- a Claude Code plugin with a skill for using the package
 - release tooling: publint and are-the-types-wrong in CI, Changesets, and a release workflow with npm trusted publishing and provenance
 
 ## Contributing

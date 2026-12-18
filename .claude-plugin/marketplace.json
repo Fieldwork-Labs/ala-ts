@@ -1,0 +1,16 @@
+{
+  "name": "fieldworklabs",
+  "description": "Claude Code plugins from Fieldwork Labs for working with Australian biodiversity data",
+  "owner": {
+    "name": "Fieldwork Labs",
+    "url": "https://fieldworklabs.xyz"
+  },
+  "plugins": [
+    {
+      "name": "ala-ts",
+      "source": "./plugins/ala-ts",
+      "description": "Teaches Claude Code to use @fieldworklabs/ala-ts for Atlas of Living Australia species, occurrence and conservation data in TypeScript and React",
+      "category": "development"
+    }
+  ]
+}
