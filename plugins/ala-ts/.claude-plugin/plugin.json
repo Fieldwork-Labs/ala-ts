@@ -1,0 +1,21 @@
+{
+  "name": "ala-ts",
+  "description": "Teaches Claude Code to use @fieldworklabs/ala-ts for Atlas of Living Australia species, occurrence and conservation data in TypeScript and React",
+  "author": {
+    "name": "Fieldwork Labs",
+    "url": "https://fieldworklabs.xyz"
+  },
+  "homepage": "https://github.com/Fieldwork-Labs/ala-ts#use-it-with-claude-code",
+  "repository": "https://github.com/Fieldwork-Labs/ala-ts",
+  "license": "MIT",
+  "keywords": [
+    "atlas-of-living-australia",
+    "ala",
+    "biodiversity",
+    "australia",
+    "species",
+    "occurrences",
+    "typescript",
+    "react"
+  ]
+}
