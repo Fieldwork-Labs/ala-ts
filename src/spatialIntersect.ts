@@ -1,7 +1,11 @@
 import { assertOk, type RequestOptions } from "./http.js"
 
-export const SPATIAL_INTERSECT_URL =
-  "https://api.ala.org.au/spatial-service/intersect"
+/**
+ * The spatial service's own host. ALA's API gateway answers 403 for
+ * intersect requests (checked December 2026), so this goes direct, as the
+ * species-by-area facets do with biocache-ws.
+ */
+export const SPATIAL_INTERSECT_URL = "https://spatial.ala.org.au/ws/intersect"
 export const SPATIAL_FIELDS_SEARCH_URL =
   "https://api.ala.org.au/spatial-service/fields/search"
 

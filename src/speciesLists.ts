@@ -29,19 +29,12 @@ export type AlaSpeciesListType =
   | "PROFILE"
   | (string & {})
 
-/** The regions ALA files lists under. */
-export type AlaSpeciesListRegion =
-  | "ACT"
-  | "NSW"
-  | "NT"
-  | "QLD"
-  | "SA"
-  | "TAS"
-  | "VIC"
-  | "WA"
-  | "Australia"
-  | "New Zealand"
-  | (string & {})
+/**
+ * The region a list covers, as its owner typed it. ALA sends full names such
+ * as "Western Australia" or "New South Wales", and an empty string when none
+ * is set; it doesn't check them against a fixed set.
+ */
+export type AlaSpeciesListRegion = string
 
 /** A species list's details. Dates are milliseconds since 1970. */
 export interface AlaSpeciesList {
@@ -66,13 +59,22 @@ export interface AlaSpeciesList {
   originalFieldList?: string[] | null
   facetList?: string[] | null
   isVersioned?: boolean | null
-  isAuthoritative?: boolean | null
-  isPrivate?: boolean | null
-  isInvasive?: boolean | null
-  isThreatened?: boolean | null
-  isBIE?: boolean | null
-  isSDS?: boolean | null
-  isBiosecurity?: boolean | null
+  /**
+   * Lists from the body that decides the status, such as a state agency.
+   * ALA drops the `is` from these flags in its responses, though the search
+   * filters keep it (`isAuthoritative`).
+   */
+  authoritative?: boolean | null
+  private?: boolean | null
+  invasive?: boolean | null
+  threatened?: boolean | null
+  /** Shown on ALA's species pages. */
+  bie?: boolean | null
+  /** Used by ALA's sensitive data service to generalise locations. */
+  sds?: boolean | null
+  biosecurity?: boolean | null
+  /** ALA sends this as null on public list searches. */
+  classification?: unknown
   owner?: string | null
   ownerName?: string | null
   lastUpdatedBy?: string | null
@@ -165,6 +167,7 @@ export interface SpeciesListsSearchOptions extends RequestOptions {
   /** Words to look for in the list's title and details. */
   q?: string | undefined
   listType?: AlaSpeciesListType | undefined
+  /** A full region name as ALA stores it, such as "Western Australia". */
   region?: AlaSpeciesListRegion | undefined
   dataResourceUid?: string | undefined
   /** Lists from the body that decides the status, such as a state agency. */
@@ -220,7 +223,7 @@ const pageParams = (page?: number, pageSize?: number) => {
  * const { lists } = await fetchAlaSpeciesLists({
  *   listType: "CONSERVATION_LIST",
  *   isAuthoritative: true,
- *   region: "NSW",
+ *   region: "New South Wales",
  * })
  * ```
  */

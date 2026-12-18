@@ -30,7 +30,7 @@ describe("fetchAlaPointIntersect", () => {
 
     const [url, init] = fetchMock.mock.calls[0]!
     expect(String(url)).toBe(
-      "https://api.ala.org.au/spatial-service/intersect/cl22,cl1049/-31.95/115.86",
+      "https://spatial.ala.org.au/ws/intersect/cl22,cl1049/-31.95/115.86",
     )
     expect(init?.signal).toBe(signal)
   })

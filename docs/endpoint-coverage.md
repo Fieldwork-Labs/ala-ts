@@ -2,9 +2,13 @@
 
 Checked 18 December 2026 against ALA's API docs (docs.ala.org.au OpenAPI specs) and, where the docs specs are partial (occurrences, spatial), against ALA's own service source code (biocache-service, spatial-service, ala-namematching-service, species-lists). ala-ts at main, v0.2.0.
 
-All URLs below are on the API gateway, `https://api.ala.org.au/<service>`.
+All URLs below are on the API gateway, `https://api.ala.org.au/<service>`, unless they say otherwise.
 
-## Covered today: 10 endpoints across 5 services
+## Covered: 17 endpoints across 6 services
+
+The first three tier 1 items below were added with this document; the table lists what ala-ts covered before them.
+
+### Before this change: 10 endpoints across 5 services
 
 | Service | Endpoint | ala-ts function |
 | --- | --- | --- |
@@ -25,9 +29,9 @@ Ranked by value to people building on ALA data for field ecology: consultancies,
 
 ### Tier 1: build first
 
-1. **Point intersect with spatial layers.** `GET /spatial-service/intersect/{fieldIds}/{lat}/{lng}`, plus `GET /spatial-service/fields/search?q=` to find layer IDs. Answers "which IBRA subregion, state, LGA or vegetation class is this site in", for one or many layers in one call. Every survey site needs this context, and it's a natural agent tool. Response is small and stable (`field`, `layername`, `value`, `pid`, `description`, `units`).
-2. **Exact and bulk name matching.** `GET /namematching/api/search?q=` and `POST /namematching/api/searchAllByClassification`. Checks a field species list against the national taxonomy in one request: matched name, accepted taxon, match type, synonym type and issues such as homonyms. The core of species-list QA; today ala-ts only has autocomplete and common names.
-3. **Any species list, not just WA's.** `GET /specieslist/v2/speciesList` (find lists, filter by threatened, invasive, authoritative, region), `GET /specieslist/v2/speciesList/byGuid` (which lists a taxon is on) and `GET /specieslist/v2/speciesListItems/{ids}` (a list's items, paged). Opens up other states' conservation lists, EPBC, and weed and invasive lists. The current helper is hard-wired to WA (`dr2201`).
+1. **Point intersect with spatial layers** (done). `GET /spatial-service/intersect/{fieldIds}/{lat}/{lng}`, which the gateway answers with 403, so ala-ts calls `https://spatial.ala.org.au/ws/intersect/...` directly, plus `GET /spatial-service/fields/search?q=` to find layer IDs. Answers "which IBRA subregion, state, LGA or vegetation class is this site in", for one or many layers in one call. Every survey site needs this context, and it's a natural agent tool. Response is small and stable (`field`, `layername`, `value`, `pid`, `description`, `units`).
+2. **Exact and bulk name matching** (done, with the POST `searchByClassification` for single names). `GET /namematching/api/search?q=` and `POST /namematching/api/searchAllByClassification`. Checks a field species list against the national taxonomy in one request: matched name, accepted taxon, match type, synonym type and issues such as homonyms. The core of species-list QA; today ala-ts only has autocomplete and common names.
+3. **Any species list, not just WA's** (done, plus `GET /specieslist/v2/species` for which of some taxa are on given lists). `GET /specieslist/v2/speciesList` (find lists, filter by threatened, invasive, authoritative, region), `GET /specieslist/v2/speciesList/byGuid` (which lists a taxon is on) and `GET /specieslist/v2/speciesListItems/{ids}` (a list's items, paged). Opens up other states' conservation lists, EPBC, and weed and invasive lists. The current helper is hard-wired to WA (`dr2201`).
 
 ### Tier 2: worth doing next
 
@@ -56,4 +60,4 @@ Ranked by value to people building on ALA data for field ecology: consultancies,
 
 ## Note on types
 
-This session can't reach `api.ala.org.au` directly, so new types will be written from ALA's source code and then checked against live responses by running the "ALA live types" workflow by hand on the PR branch. That workflow only opens an issue when it fails on main.
+The new types were written from ALA's service source code and then checked against live responses by running the "ALA live types" workflow by hand on the PR branch. That run found the gateway's 403 on intersect, and that species list responses drop the `is` from their flags (`authoritative`, `threatened` and so on) and give regions as full names.

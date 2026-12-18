@@ -24,7 +24,7 @@ describe("fetchAlaSpeciesLists", () => {
       fetchAlaSpeciesLists({
         listType: "CONSERVATION_LIST",
         isAuthoritative: true,
-        region: "NSW",
+        region: "New South Wales",
         q: undefined,
         page: 2,
         pageSize: 5000,
@@ -38,7 +38,7 @@ describe("fetchAlaSpeciesLists", () => {
     expect(Object.fromEntries(url.searchParams)).toEqual({
       listType: "CONSERVATION_LIST",
       isAuthoritative: "true",
-      region: "NSW",
+      region: "New South Wales",
       page: "2",
       pageSize: "1000",
     })
