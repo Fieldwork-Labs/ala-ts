@@ -14,7 +14,16 @@ import * as ts from "typescript"
 import { describe, expect, it } from "vitest"
 
 import {
+  ALA_SPATIAL_FIELDS,
   fetchALAStateConservationSpecies,
+  fetchAlaPointIntersect,
+  fetchAlaSpeciesListEntries,
+  fetchAlaSpeciesListItems,
+  fetchAlaSpeciesLists,
+  fetchAlaSpeciesListsForTaxon,
+  fetchScientificNameMatch,
+  fetchScientificNameMatches,
+  searchAlaSpatialFields,
   fetchCommonNameMatch,
   fetchNameMatches,
   fetchSpecies,
@@ -164,7 +173,23 @@ const FIXTURES = {
     "Eucalyptus marginata subsp. marginata",
     "Eucalyptus marginata subsp. thalassica",
   ],
+  /**
+   * A field list's worth of names: a synonym (Dryandra sessilis, now
+   * Banksia sessilis), a misspelling, an animal and a name that matches
+   * nothing.
+   */
+  fieldListNames: [
+    "Eucalyptus marginata",
+    "Dryandra sessilis",
+    "Banksia grandiss",
+    "Dasyurus geoffroii",
+    "Notaplantus fakeus",
+  ],
 } as const
+
+// A point in the Indian Ocean, outside every land layer.
+const SEA_LAT = -32.0
+const SEA_LNG = 112.0
 
 /** True when a response holds nothing to check the type against. */
 const isEmptySample = (value: unknown): boolean => {
@@ -324,6 +349,47 @@ describe("ALA responses match the TypeScript types", () => {
         kingdom: "Plantae",
         facetLimit: 3,
       }),
+    )
+
+    const allFields = Object.values(ALA_SPATIAL_FIELDS)
+    await take("point intersect", "T_pointIntersect", () =>
+      fetchAlaPointIntersect(allFields, { lat: LAT, lng: LNG }),
+    )
+    await take("point intersect (at sea)", "T_pointIntersect", () =>
+      fetchAlaPointIntersect(allFields, { lat: SEA_LAT, lng: SEA_LNG }),
+    )
+    await take("spatial field search", "T_spatialFieldSearch", () =>
+      searchAlaSpatialFields("IBRA"),
+    )
+
+    await take("scientific name match", "T_scientificNameMatch", () =>
+      fetchScientificNameMatch("Eucalyptus marginata", { kingdom: "Plantae" }),
+    )
+    await take("scientific name match (synonym)", "T_scientificNameMatch", () =>
+      fetchScientificNameMatch("Dryandra sessilis", { kingdom: "Plantae" }),
+    )
+    await take("scientific name match (no match)", "T_scientificNameMatch", () =>
+      fetchScientificNameMatch("Notaplantus fakeus"),
+    )
+    await take("scientific name matches (bulk)", "T_scientificNameMatches", () =>
+      fetchScientificNameMatches([...FIXTURES.fieldListNames, null]),
+    )
+
+    await take("species lists (authoritative conservation)", "T_speciesLists", () =>
+      fetchAlaSpeciesLists({
+        listType: "CONSERVATION_LIST",
+        isAuthoritative: true,
+        pageSize: 10,
+      }),
+    )
+    await take("species lists for a taxon", "T_speciesLists", () =>
+      fetchAlaSpeciesListsForTaxon(FIXTURES.waListedGuids[0], { pageSize: 10 }),
+    )
+    await take("species list items", "T_speciesListItems", () =>
+      fetchAlaSpeciesListItems(["dr2201"], { pageSize: 10 }),
+    )
+    await take("species list entries", "T_speciesListItems", () =>
+      fetchAlaSpeciesListEntries(["dr2201"], [...FIXTURES.waListedGuids]),
     )
 
     // Compare each sample with its type.
